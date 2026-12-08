@@ -1365,7 +1365,8 @@ body {
 }
 
 .primary-action,
-#study-start {
+#study-start,
+#study-more-card {
   display: flex;
   width: 100%;
   min-height: 68px;
@@ -1386,19 +1387,22 @@ body {
   cursor: pointer;
 }
 
-#study-start.btn-primary {
+#study-start.btn-primary,
+#study-more-card.btn-primary {
   background: var(--dx-accent, var(--accent));
   color: var(--dx-accent-fg, #fff);
   box-shadow: var(--dx-shadow, none);
 }
 
 .primary-action:hover,
-#study-start:hover {
+#study-start:hover,
+#study-more-card:hover {
   filter: brightness(1.04);
 }
 
 .primary-action small,
-#study-start small {
+#study-start small,
+#study-more-card small {
   display: block;
   margin-bottom: 0.2rem;
   font-size: 0.72rem;
@@ -1407,7 +1411,8 @@ body {
 }
 
 .primary-action strong,
-#study-start strong {
+#study-start strong,
+#study-more-card strong {
   display: -webkit-box;
   overflow: hidden;
   font-size: 0.95rem;
@@ -1645,6 +1650,67 @@ body {
   text-transform: uppercase;
 }
 
+.goal-ring-label .goal-extra {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--teal-bright, var(--teal));
+  line-height: 1.15;
+}
+
+.goal-extra[hidden] {
+  display: none !important;
+}
+
+#study-more-card {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.85rem;
+  margin-bottom: 0;
+}
+
+.practice-done-text {
+  margin: 0 0 12px;
+}
+
+#practice-done .study-more {
+  margin: 0;
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
+
+.study-more[hidden] {
+  display: none !important;
+}
+
+.study-widen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.study-widen[hidden] {
+  display: none !important;
+}
+
+.study-widen p {
+  margin: 0;
+  color: var(--paper);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.study-widen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .practice-streak {
   margin: 0.35rem 0 0;
   color: var(--vermillion);
@@ -1688,6 +1754,8 @@ body {
 #study-start[hidden],
 #study-empty[hidden],
 #practice-done[hidden],
+#study-widen[hidden],
+.study-more[hidden],
 .practice-celebrate[hidden] {
   display: none !important;
 }
@@ -2795,7 +2863,16 @@ body {
   }
 
   .goal-ring-label strong {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
+  }
+
+  .goal-ring-label span {
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+  }
+
+  .goal-ring-label .goal-extra {
+    font-size: 0.58rem;
   }
 
   .srs-grid {
