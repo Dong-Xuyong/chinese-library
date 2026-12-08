@@ -17,8 +17,8 @@
   <script src="./dong-ui/theme.js"></script>
   <link rel="stylesheet" href="./dong-ui/theme.css?v=3" />
   <link rel="stylesheet" href="/ui/shell.css?v=1" />
-  <link rel="stylesheet" href="./css/styles.css?v=30" />
-  <link rel="stylesheet" href="./css/ux.css?v=5" />
+  <link rel="stylesheet" href="./css/styles.css?v=32" />
+  <link rel="stylesheet" href="./css/ux.css?v=6" />
 </head>
 <body class="dx">
   <a class="skip-link" href="#view-root">Skip to content</a>
@@ -134,11 +134,16 @@
                 <div class="goal-ring-label">
                   <strong id="goal-count">0/20</strong>
                   <span>today</span>
+                  <span id="goal-extra" class="goal-extra" hidden></span>
                 </div>
               </div>
               <h2 class="study-title" id="study-title">Practice</h2>
               <p class="practice-streak" id="practice-streak">🔥 Streak starts when you finish 20</p>
               <p class="study-lead" id="study-lead">20 cards today. Due words are waiting.</p>
+              <button type="button" id="study-more-card" class="btn btn-primary btn-block primary-action dx-btn study-more" data-study-more hidden>
+                <span><small>10 more cards</small><strong>Study more</strong></span>
+                <span class="primary-arrow" aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
 
@@ -146,7 +151,10 @@
             <span><small id="study-start-meta">0/20 today</small><strong>Start</strong></span>
             <span class="primary-arrow" aria-hidden="true">→</span>
           </button>
-          <p id="practice-done" class="study-empty dx-card" hidden>Daily goal complete. 20/20.</p>
+          <div id="practice-done" class="study-empty dx-card" hidden>
+            <p id="practice-done-text" class="practice-done-text">Daily goal complete. 20/20.</p>
+            <button type="button" id="study-more" class="btn btn-primary btn-block study-more" data-study-more>Study more</button>
+          </div>
 
           <div id="study-filters" class="study-filters dx-card">
             <label class="select-field">
@@ -171,6 +179,14 @@
             </div>
             <div class="study-progress-bar progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
               <div id="study-progress-fill" class="study-progress-fill progress-fill"></div>
+            </div>
+          </div>
+
+          <div id="study-widen" class="study-widen dx-card" hidden>
+            <p id="study-widen-text"></p>
+            <div class="study-widen-actions">
+              <button type="button" id="study-widen-yes" class="btn btn-primary btn-block">Continue with all topics</button>
+              <button type="button" id="study-widen-no" class="btn btn-secondary btn-block">Stop here</button>
             </div>
           </div>
 
@@ -237,9 +253,9 @@
   <script src="./js/srs.js?v=16" defer></script>
   <script src="./js/status.js?v=13" defer></script>
   <script src="./js/journey.js?v=14" defer></script>
-  <script src="./js/daily.js?v=1" defer></script>
-  <script src="./js/cards.js?v=19" defer></script>
-  <script src="./js/ux.js?v=4" defer></script>
+  <script src="./js/daily.js?v=2" defer></script>
+  <script src="./js/cards.js?v=20" defer></script>
+  <script src="./js/ux.js?v=5" defer></script>
   <script src="./js/progress.js?v=17" defer></script>
   <script src="./js/app.js?v=24" defer></script>
   <script src="./dong-ui/gh-sync.js?v=5" defer></script>

@@ -131,6 +131,10 @@
       active: false,
       listIndex: prev.listIndex || 0,
       listId: prev.listId || "",
+      studyMode: prev.studyMode === "extra" ? "extra" : "goal",
+      extraTarget: prev.extraTarget || 10,
+      reviewsAtStart: typeof prev.reviewsAtStart === "number" ? prev.reviewsAtStart : 0,
+      widen: !!prev.widen,
     };
     var live = session();
     if (live && live.active && live.queue && live.queue.length) {
@@ -143,6 +147,10 @@
       var card = live.queue[live.index];
       data.cardId = (card && card.id) || "";
       if (live.filter) data.deck = live.filter.keyword || "";
+      data.studyMode = live.mode === "extra" ? "extra" : "goal";
+      data.extraTarget = live.extraTarget || 10;
+      data.reviewsAtStart = typeof live.reviewsAtStart === "number" ? live.reviewsAtStart : 0;
+      data.widen = !!live.widen;
     }
     var list = holdList ? null : visibleList();
     if (list) {
@@ -214,11 +222,31 @@
     return room > 0 ? room : 0;
   }
 
+  function savedExtraRoom(data) {
+    var reviewed = 0;
+    if (global.Daily && typeof global.Daily.reviewedToday === "function") {
+      reviewed = global.Daily.reviewedToday();
+    }
+    if (typeof reviewed !== "number" || !isFinite(reviewed) || reviewed < 0) reviewed = 0;
+    var startAt = typeof data.reviewsAtStart === "number" ? data.reviewsAtStart : reviewed;
+    var target = data.extraTarget || 10;
+    var done = reviewed - startAt;
+    if (done < 0) done = 0;
+    var room = target - done;
+    return room > 0 ? room : 0;
+  }
+
   function resumeSession(data) {
     data = data || load();
     if (!data.queueIds || !data.queueIds.length) return false;
     if (!global.Cards || typeof global.Cards.renderCard !== "function" || !session()) return false;
-    if (goalRoom() <= 0) {
+    var extra = data.studyMode === "extra";
+    if (extra) {
+      if (savedExtraRoom(data) <= 0) {
+        paintContinue();
+        return false;
+      }
+    } else if (goalRoom() <= 0) {
       paintContinue();
       return false;
     }
@@ -228,9 +256,28 @@
       var select = document.getElementById("study-keyword");
       if (select && data.deck != null && optionExists(select, data.deck)) select.value = data.deck;
       var start = document.getElementById("study-start");
-      if (start) start.click();
+      if (extra && typeof global.Cards.startSession === "function") {
+        global.Cards.startSession(
+          { keyword: data.deck || undefined },
+          {
+            extra: true,
+            extraTarget: data.extraTarget || 10,
+            reviewsAtStart: data.reviewsAtStart,
+            widen: !!data.widen,
+          }
+        );
+      } else if (start) {
+        start.click();
+      }
       var live = session();
-      if (!live) return false;
+      if (!live || !live.active) return false;
+      live.mode = extra ? "extra" : "goal";
+      live.extraTarget = data.extraTarget || live.extraTarget || 10;
+      if (extra && typeof data.reviewsAtStart === "number") live.reviewsAtStart = data.reviewsAtStart;
+      live.widen = !!data.widen;
+      live.waiting = false;
+      live.filter = { keyword: data.deck || undefined };
+
       var cards = (global.App && global.App.cards) || [];
       var byId = {};
       for (var i = 0; i < cards.length; i++) byId[cards[i].id] = cards[i];
@@ -238,37 +285,44 @@
       for (var j = 0; j < data.queueIds.length; j++) {
         if (byId[data.queueIds[j]]) queue.push(byId[data.queueIds[j]]);
       }
-      if (!queue.length) return false;
-      var idx = data.index || 0;
-      if (data.cardId) {
-        for (var k = 0; k < queue.length; k++) {
-          if (queue[k].id === data.cardId) {
-            idx = k;
-            break;
+      if (queue.length) {
+        var idx = data.index || 0;
+        if (data.cardId) {
+          for (var k = 0; k < queue.length; k++) {
+            if (queue[k].id === data.cardId) {
+              idx = k;
+              break;
+            }
           }
         }
+        if (idx < 0) idx = 0;
+        if (idx >= queue.length) idx = queue.length - 1;
+        var room = typeof global.Cards.reviewsNeeded === "function" ? global.Cards.reviewsNeeded() : goalRoom();
+        if (room <= 0) {
+          if (typeof global.Cards.endSession === "function") global.Cards.endSession();
+          return false;
+        }
+        if (queue.length - idx > room) queue = queue.slice(0, idx + room);
+        live.queue = queue;
+        live.index = idx;
+        live.flipped = !!data.flipped;
       }
-      if (idx < 0) idx = 0;
-      if (idx >= queue.length) idx = queue.length - 1;
-      var room = goalRoom();
-      if (room <= 0) return false;
-      if (queue.length - idx > room) queue = queue.slice(0, idx + room);
-      if (!queue.length || idx >= queue.length) return false;
-      live.queue = queue;
+      if (typeof global.Cards.topUpSession === "function") global.Cards.topUpSession();
+      if (!live.queue || !live.queue.length || live.index >= live.queue.length) {
+        global.Cards.renderCard();
+        if (!live.active || !live.queue || live.index >= live.queue.length) return !!live.waiting;
+      }
       live.active = true;
       live.starting = false;
       live.locked = false;
       live.revealAfter = 0;
-      live.filter = { keyword: data.deck || undefined };
-      live.index = idx;
-      live.flipped = !!data.flipped;
       showSession();
       if (global.Cards && typeof global.Cards.enterPracticeFocus === "function") {
         global.Cards.enterPracticeFocus();
       }
       if (global.VocabAudio && global.VocabAudio.stop) global.VocabAudio.stop();
       global.Cards.renderCard();
-      if (live.flipped && autoplayOn() && global.VocabAudio) {
+      if (live.flipped && live.queue[live.index] && autoplayOn() && global.VocabAudio) {
         manualSpeak = false;
         global.VocabAudio.play(live.queue[live.index]);
       }
@@ -771,13 +825,18 @@
         var live = session();
         if (!live || !live.queue || !live.queue.length) return;
         var next = live.index + 1;
+        var need = global.Cards && typeof global.Cards.reviewsNeeded === "function"
+          ? global.Cards.reviewsNeeded()
+          : 0;
         if (next >= live.queue.length) {
-          save({ active: false, flipped: false, index: 0, cardId: "", queueIds: [] });
-          resumeLock += 1;
-          global.setTimeout(function () {
-            resumeLock -= 1;
-            paintContinue();
-          }, 0);
+          if (need <= 1) {
+            save({ active: false, flipped: false, index: 0, cardId: "", queueIds: [] });
+            resumeLock += 1;
+            global.setTimeout(function () {
+              resumeLock -= 1;
+              paintContinue();
+            }, 0);
+          }
           return;
         }
         save({
@@ -803,7 +862,7 @@
     );
 
     document.addEventListener("click", function (event) {
-      if (event.target.closest("#btn-again, #btn-hard, #btn-good, #btn-easy, #btn-reveal, #study-start, #ux-continue, .tab-bar .tab")) {
+      if (event.target.closest("#btn-again, #btn-hard, #btn-good, #btn-easy, #btn-reveal, #study-start, #study-more, #study-more-card, #study-widen-yes, #study-widen-no, [data-mark-known], #ux-continue, .tab-bar .tab")) {
         global.setTimeout(function () {
           save();
           var card = document.getElementById("flashcard");

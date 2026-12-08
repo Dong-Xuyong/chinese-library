@@ -396,3 +396,187 @@ test("backup sync: gh-sync.js is the only 409 retry path; a second 409 shows the
   assert.equal(twice.puts(), 2, "a second 409 stops: no extra retry from backup.js");
   assert.equal(twice.label, "Sync conflict");
 });
+
+function learningCards(count, keyword, prefix) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: prefix + i,
+    hanzi: keyword + i,
+    status: "learning",
+    keywords: [keyword],
+  }));
+}
+
+function practiceContext(cards) {
+  const ctx = loadScripts(["js/srs.js", "js/status.js", "js/journey.js", "js/daily.js", "js/cards.js"]);
+  ctx.App = { cards };
+  return ctx;
+}
+
+function gradeQueued(ctx) {
+  const live = ctx.Cards.session;
+  const card = live.queue[live.index];
+  ctx.SRS.review(card.id, "good");
+  ctx.JourneyStore.logStudy(1);
+  ctx.Daily.recordReview("good", Date.now());
+  live.index += 1;
+  return ctx.Cards.continueAfterAdvance();
+}
+
+function markKnownQueued(ctx) {
+  const live = ctx.Cards.session;
+  live.queue[live.index].status = "known";
+  live.index += 1;
+  return ctx.Cards.continueAfterAdvance();
+}
+
+test("mark as known refills the practice queue until the daily goal", () => {
+  const cards = learningCards(40, "internet", "net-");
+  const ctx = practiceContext(cards);
+  const live = ctx.Cards.session;
+  live.active = true;
+  live.mode = "goal";
+  live.filter = { keyword: "internet" };
+  live.index = 0;
+  live.queue = ctx.Cards.takeCards({ keyword: "internet" }, 20);
+  assert.equal(live.queue.length, 20);
+
+  for (let i = 0; i < 13; i++) assert.equal(gradeQueued(ctx), "card");
+  for (let i = 0; i < 3; i++) assert.equal(markKnownQueued(ctx), "card");
+  assert.equal(ctx.Daily.reviewedToday(), 13);
+  assert.equal(live.index, 16);
+  assert.ok(live.index < live.queue.length);
+
+  let guard = 0;
+  while (ctx.Daily.reviewedToday() < 20) {
+    const step = gradeQueued(ctx);
+    guard += 1;
+    assert.ok(guard < 30);
+    if (ctx.Daily.reviewedToday() < 20) assert.equal(step, "card");
+    else assert.equal(step, "goal");
+  }
+  assert.equal(ctx.Daily.reviewedToday(), 20);
+  assert.ok(live.queue.length > 20);
+});
+
+test("a restored queue clamped short of the goal is topped up", () => {
+  const cards = learningCards(40, "internet", "net-");
+  const ctx = practiceContext(cards);
+  for (let i = 0; i < 13; i++) {
+    ctx.JourneyStore.logStudy(1);
+    ctx.Daily.recordReview("good", Date.now());
+  }
+  const live = ctx.Cards.session;
+  live.active = true;
+  live.mode = "goal";
+  live.filter = { keyword: "internet" };
+  live.queue = cards.slice(0, 16);
+  live.index = 13;
+  const room = ctx.Cards.reviewsNeeded();
+  assert.equal(room, 7);
+  if (live.queue.length - live.index > room) {
+    live.queue = live.queue.slice(0, live.index + room);
+  }
+  assert.equal(live.queue.length - live.index, 3);
+  const added = ctx.Cards.topUpSession();
+  assert.ok(added >= 4);
+  assert.ok(live.queue.length - live.index >= room);
+
+  live.index = live.queue.length;
+  assert.equal(ctx.Cards.continueAfterAdvance(), "card");
+  assert.ok(live.index < live.queue.length);
+});
+
+test("an exhausted topic asks before other topics are used", () => {
+  const cards = learningCards(2, "internet", "net-").concat(learningCards(25, "food", "food-"));
+  const ctx = practiceContext(cards);
+  const live = ctx.Cards.session;
+  live.active = true;
+  live.mode = "goal";
+  live.filter = { keyword: "internet" };
+  live.index = 0;
+  live.queue = ctx.Cards.takeCards({ keyword: "internet" }, 20);
+  assert.equal(live.queue.length, 2);
+  assert.equal(gradeQueued(ctx), "card");
+  assert.equal(gradeQueued(ctx), "widen");
+  assert.equal(ctx.Daily.reviewedToday(), 2);
+  assert.equal(
+    ctx.Cards.widenMessage("internet", live.topicLeft),
+    "Only 0 cards left in 'internet', continue with all topics?"
+  );
+  assert.equal(
+    ctx.Cards.widenMessage("internet", 4),
+    "Only 4 cards left in 'internet', continue with all topics?"
+  );
+  live.widen = true;
+  const added = ctx.Cards.topUpSession();
+  assert.ok(added >= 18);
+  assert.ok(live.queue.length - live.index >= ctx.Cards.reviewsNeeded());
+
+  const alone = practiceContext(learningCards(1, "internet", "solo-"));
+  const solo = alone.Cards.session;
+  solo.active = true;
+  solo.mode = "goal";
+  solo.filter = { keyword: "internet" };
+  solo.index = 0;
+  solo.queue = alone.Cards.takeCards({ keyword: "internet" }, 20);
+  assert.equal(gradeQueued(alone), "short");
+  assert.equal(alone.Daily.reviewedToday(), 1);
+});
+
+test("study more grades add xp and leave the daily ring and streak complete", () => {
+  const cards = learningCards(40, "internet", "net-");
+  const ctx = practiceContext(cards);
+  for (let i = 0; i < 20; i++) {
+    ctx.JourneyStore.logStudy(1);
+    ctx.Daily.recordReview("good", Date.now());
+  }
+  const before = ctx.Daily.loadGame();
+  assert.ok(before.streak >= 1);
+  assert.equal(ctx.Daily.reviewedToday(), 20);
+  const idleRing = ctx.Daily.ringDisplay(20);
+  assert.equal(idleRing.shown, 20);
+  assert.equal(idleRing.goal, 20);
+  assert.equal(idleRing.extra, 0);
+  assert.equal(idleRing.complete, true);
+  assert.equal(idleRing.label, "20/20");
+
+  const live = ctx.Cards.session;
+  live.active = true;
+  live.mode = "extra";
+  live.extraTarget = ctx.Cards.EXTRA_ROUND;
+  live.reviewsAtStart = 20;
+  live.filter = { keyword: "internet" };
+  live.index = 0;
+  assert.equal(ctx.Cards.reviewsNeeded(), 10);
+  live.queue = ctx.Cards.takeCards({ keyword: "internet" }, ctx.Cards.reviewsNeeded());
+  assert.equal(live.queue.length, 10);
+
+  assert.equal(gradeQueued(ctx), "card");
+  assert.equal(ctx.Daily.reviewedToday(), 21);
+  const after = ctx.Daily.loadGame();
+  assert.equal(after.xp, before.xp + 10);
+  assert.equal(after.streak, before.streak);
+  assert.equal(after.lastGoalDate, before.lastGoalDate);
+  const ring = ctx.Daily.ringDisplay(ctx.Daily.reviewedToday());
+  assert.equal(ring.shown, 20);
+  assert.equal(ring.extra, 1);
+  assert.equal(ring.complete, true);
+  const snap = ctx.Daily.snapshot(cards);
+  assert.equal(snap.done, true);
+  assert.equal(snap.doneReason, "goal");
+  assert.equal(snap.remaining, 0);
+
+  let guard = 0;
+  while (ctx.Cards.reviewsNeeded() > 0) {
+    const step = gradeQueued(ctx);
+    guard += 1;
+    assert.ok(guard < 20);
+    if (ctx.Cards.reviewsNeeded() > 0) assert.equal(step, "card");
+    else assert.equal(step, "goal");
+  }
+  assert.equal(ctx.Daily.reviewedToday(), 30);
+  assert.equal(ctx.Daily.loadGame().streak, before.streak);
+  assert.equal(ctx.Daily.ringDisplay(30).shown, 20);
+  assert.equal(ctx.Daily.ringDisplay(30).extra, 10);
+  assert.equal(ctx.Daily.loadGame().xp, before.xp + 100);
+});

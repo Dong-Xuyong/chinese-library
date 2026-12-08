@@ -343,27 +343,51 @@
   }
 
   function leadFor(snap) {
-    if (snap.doneReason === "goal") return "Today's 20 are done.";
+    if (snap.doneReason === "goal") {
+      var extra = num(snap.reviewedToday) - GOAL;
+      if (extra > 0) return "Today's 20 are done. +" + extra + " extra.";
+      return "Today's 20 are done.";
+    }
     if (snap.doneReason === "clear") return "Nothing is due right now.";
     if (snap.remaining === 1) return "1 card left in today's 20.";
     return snap.remaining + " cards left in today's 20.";
+  }
+
+  function ringDisplay(reviewed) {
+    var count = num(reviewed);
+    var shown = count > GOAL ? GOAL : count;
+    if (shown < 0) shown = 0;
+    var extra = count > GOAL ? count - GOAL : 0;
+    return {
+      shown: shown,
+      goal: GOAL,
+      extra: extra,
+      complete: count >= GOAL,
+      label: shown + "/" + GOAL,
+    };
   }
 
   function paintRing(reviewed) {
     var ring = document.getElementById("goal-ring");
     var value = document.getElementById("goal-ring-value");
     var count = document.getElementById("goal-count");
-    var shown = reviewed > GOAL ? GOAL : reviewed;
-    if (shown < 0) shown = 0;
-    var offset = RING_CIRC * (1 - shown / GOAL);
+    var display = ringDisplay(reviewed);
+    var offset = RING_CIRC * (1 - display.shown / GOAL);
     if (value) {
       value.style.strokeDasharray = String(RING_CIRC);
       value.style.strokeDashoffset = String(offset);
     }
-    if (count) count.textContent = shown + "/" + GOAL;
+    if (count) count.textContent = display.label;
+    var extra = document.getElementById("goal-extra");
+    if (extra) {
+      extra.hidden = display.extra <= 0;
+      extra.textContent = display.extra > 0 ? "+" + display.extra + " extra" : "";
+    }
     if (ring) {
-      ring.classList.toggle("is-complete", reviewed >= GOAL);
-      ring.setAttribute("aria-label", shown + " of " + GOAL + " cards reviewed today");
+      ring.classList.toggle("is-complete", display.complete);
+      var label = display.shown + " of " + GOAL + " cards reviewed today";
+      if (display.extra > 0) label += ", plus " + display.extra + " extra";
+      ring.setAttribute("aria-label", label);
     }
   }
 
@@ -402,9 +426,24 @@
     var done = document.getElementById("practice-done");
     if (done) {
       done.hidden = !snap.done;
-      done.textContent = snap.doneReason === "goal"
+      done.style.display = snap.done ? "" : "none";
+      var line = snap.doneReason === "goal"
         ? "Daily goal complete. 20/20."
         : "Nothing is due right now.";
+      if (snap.doneReason === "goal" && snap.reviewedToday > snap.goal) {
+        line += " +" + (snap.reviewedToday - snap.goal) + " extra.";
+      }
+      var text = document.getElementById("practice-done-text");
+      if (text) text.textContent = line;
+      else done.textContent = line;
+    }
+
+    var more = document.querySelectorAll("[data-study-more]");
+    for (var m = 0; m < more.length; m++) {
+      var showMore = !!(snap.done && snap.doneReason === "goal");
+      more[m].hidden = !showMore;
+      if (showMore) more[m].style.display = "";
+      else more[m].style.display = "none";
     }
 
     var empty = document.getElementById("study-empty");
@@ -492,6 +531,7 @@
     mergeGame: mergeGame,
     loadGame: loadGame,
     snapshot: snapshot,
+    ringDisplay: ringDisplay,
     paint: paint,
     recordReview: recordReview,
     showCelebration: showCelebration,

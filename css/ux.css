@@ -288,6 +288,13 @@ html.practice-focus .practice-session-row {
   padding-right: 48px;
 }
 
+html.practice-focus .study-widen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  justify-content: center;
+}
+
 html.practice-focus .flashcard {
   flex: 1 1 auto;
   min-height: 0;

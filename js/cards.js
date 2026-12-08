@@ -12,6 +12,8 @@
 (function (global) {
   'use strict';
 
+  var EXTRA_ROUND = 10;
+
   var session = {
     active: false,
     starting: false,
@@ -22,6 +24,13 @@
     filter: {},
     totalDueAtStart: 0,
     revealAfter: 0,
+    mode: 'goal',
+    extraTarget: EXTRA_ROUND,
+    reviewsAtStart: 0,
+    widen: false,
+    waiting: false,
+    topicLeft: 0,
+    celebrate: false,
   };
 
   var els = {};
@@ -209,6 +218,11 @@
     els.good = $('btn-good') || ensureEl('btn-good', 'button', els.actions, 'btn-good');
     els.easy = $('btn-easy') || ensureEl('btn-easy', 'button', els.actions, 'btn-easy');
 
+    els.widen = $('study-widen');
+    els.widenText = $('study-widen-text');
+    els.widenYes = $('study-widen-yes');
+    els.widenNo = $('study-widen-no');
+
     els.exitFocus = $('practice-focus-exit');
     if (!els.exitFocus && els.session) {
       els.exitFocus = document.createElement('button');
@@ -324,6 +338,131 @@
     return a;
   }
 
+  function goalSize() {
+    return global.Daily && global.Daily.GOAL ? global.Daily.GOAL : 20;
+  }
+
+  function reviewsNeeded() {
+    var reviewed = dailyReviewed();
+    if (session.mode === 'extra') {
+      var startAt = typeof session.reviewsAtStart === 'number' ? session.reviewsAtStart : 0;
+      var done = reviewed - startAt;
+      if (done < 0) done = 0;
+      var target = session.extraTarget || EXTRA_ROUND;
+      return done >= target ? 0 : target - done;
+    }
+    var room = goalSize() - reviewed;
+    return room > 0 ? room : 0;
+  }
+
+  function queuedIdSet() {
+    var set = {};
+    var q = session.queue || [];
+    for (var i = 0; i < q.length; i++) {
+      if (q[i] && q[i].id) set[q[i].id] = true;
+    }
+    return set;
+  }
+
+  function duePool(filter, skip) {
+    var cards = getAppCards().filter(function (c) {
+      if (!cardMatchesFilter(c, filter || {})) return false;
+      if (skip && c.id && skip[c.id]) return false;
+      return true;
+    });
+    if (!global.SRS || typeof global.SRS.dueCards !== 'function') return cards;
+    var ids = [];
+    for (var i = 0; i < cards.length; i++) ids.push(cards[i].id);
+    var dueIds = global.SRS.dueCards(ids);
+    var dueSet = {};
+    for (var d = 0; d < dueIds.length; d++) dueSet[dueIds[d]] = true;
+    var out = [];
+    for (var c = 0; c < cards.length; c++) {
+      if (dueSet[cards[c].id]) out.push(cards[c]);
+    }
+    return out;
+  }
+
+  function activeFilter() {
+    if (session.widen) return {};
+    return session.filter || {};
+  }
+
+  function slotsOpen() {
+    var have = (session.queue ? session.queue.length : 0) - (session.index || 0);
+    if (have < 0) have = 0;
+    var need = reviewsNeeded();
+    return need > have ? need - have : 0;
+  }
+
+  function takeCards(filter, limit) {
+    var queue = shuffle(duePool(filter || {}, {}));
+    if (limit != null && limit >= 0 && queue.length > limit) queue = queue.slice(0, limit);
+    return queue;
+  }
+
+  function appendPool(filter, limit) {
+    if (!limit || limit < 0) return 0;
+    var more = shuffle(duePool(filter || {}, queuedIdSet()));
+    if (more.length > limit) more = more.slice(0, limit);
+    if (!more.length) return 0;
+    session.queue = (session.queue || []).concat(more);
+    return more.length;
+  }
+
+  function topicLeftCount() {
+    var filter = session.filter || {};
+    if (!filter.keyword) return 0;
+    var ahead = 0;
+    var q = session.queue || [];
+    var index = session.index || 0;
+    for (var i = index; i < q.length; i++) {
+      if (q[i] && cardMatchesFilter(q[i], filter)) ahead += 1;
+    }
+    return ahead + duePool(filter, queuedIdSet()).length;
+  }
+
+  // Queue length follows counted reviews. Mark as known does not count, and a
+  // restored queue can be shorter than today's goal, so pull more due cards.
+  function ensureReviewSupply() {
+    var missing = slotsOpen();
+    var added = 0;
+    if (missing > 0) added = appendPool(activeFilter(), missing);
+    missing = slotsOpen();
+    var filter = session.filter || {};
+    var elsewhere = 0;
+    if (missing > 0 && filter.keyword && !session.widen) {
+      elsewhere = duePool({}, queuedIdSet()).length;
+    }
+    return {
+      added: added,
+      short: missing > 0,
+      canWiden: elsewhere > 0,
+      leftInTopic: filter.keyword ? topicLeftCount() : 0,
+    };
+  }
+
+  function widenMessage(keyword, left) {
+    var n = typeof left === 'number' && left > 0 ? left : 0;
+    return "Only " + n + " cards left in '" + keyword + "', continue with all topics?";
+  }
+
+  function topUpSession() {
+    if (!session.queue) session.queue = [];
+    return ensureReviewSupply().added;
+  }
+
+  function continueAfterAdvance() {
+    if (!session.queue) session.queue = [];
+    if (reviewsNeeded() <= 0) return 'goal';
+    if (session.index < session.queue.length) return 'card';
+    var result = ensureReviewSupply();
+    session.topicLeft = result.leftInTopic;
+    if (session.index < session.queue.length) return 'card';
+    if (result.canWiden) return 'widen';
+    return 'short';
+  }
+
   function currentCard() {
     if (!session.active || session.index >= session.queue.length) return null;
     return session.queue[session.index];
@@ -350,17 +489,37 @@
 
   function updateProgress() {
     var reviewed = dailyReviewed();
-    var goal = global.Daily && global.Daily.GOAL ? global.Daily.GOAL : 20;
-    var shown = reviewed > goal ? goal : reviewed;
-    var pct = Math.round((shown / goal) * 100);
+    var goal = goalSize();
     if (!session.active) {
       if (els.progress) els.progress.textContent = '';
       if (els.progressFill) els.progressFill.style.width = '0%';
       return;
     }
+    if (global.Daily && typeof global.Daily.paint === 'function') global.Daily.paint();
+    if (session.mode === 'extra') {
+      var startAt = typeof session.reviewsAtStart === 'number' ? session.reviewsAtStart : 0;
+      var done = reviewed - startAt;
+      if (done < 0) done = 0;
+      var target = session.extraTarget || EXTRA_ROUND;
+      if (done > target) done = target;
+      var extraPct = target ? Math.round((done / target) * 100) : 0;
+      if (els.progressFill) els.progressFill.style.width = extraPct + '%';
+      if (els.progress) els.progress.textContent = 'Extra ' + done + '/' + target;
+      var extraBar = typeof document !== 'undefined'
+        ? document.querySelector('#study-session .study-progress-bar')
+        : null;
+      if (extraBar) {
+        extraBar.setAttribute('aria-valuemax', String(target));
+        extraBar.setAttribute('aria-valuenow', String(done));
+        extraBar.setAttribute('aria-valuetext', done + ' of ' + target + ' extra');
+      }
+      return;
+    }
+    var shown = reviewed > goal ? goal : reviewed;
+    if (shown < 0) shown = 0;
+    var pct = goal ? Math.round((shown / goal) * 100) : 0;
     if (els.progressFill) els.progressFill.style.width = pct + '%';
     if (els.progress) els.progress.textContent = shown + '/' + goal;
-    if (global.Daily && typeof global.Daily.paint === 'function') global.Daily.paint();
   }
 
 
@@ -499,6 +658,21 @@
 
 
   function renderCard() {
+    if (session.active && !session.waiting && !currentCard() && reviewsNeeded() > 0) {
+      var step = continueAfterAdvance();
+      if (step === 'widen') {
+        showWidenPrompt(session.topicLeft);
+        return;
+      }
+      if (step === 'goal') {
+        finishGoal();
+        return;
+      }
+      if (step === 'short') {
+        finishShort(session.topicLeft);
+        return;
+      }
+    }
     var card = currentCard();
     if (!card) {
       setVisible(els.flashcard, false);
@@ -509,6 +683,7 @@
       updateProgress();
       return;
     }
+    setVisible(els.widen, false);
 
     setVisible(els.empty, false);
     setVisible(els.flashcard, true);
@@ -622,27 +797,122 @@
     }
   }
 
+  function finishGoal() {
+    var celebrate = !!session.celebrate && session.mode !== 'extra';
+    endSession();
+    setVisible(els.session, false);
+    setVisible(els.idle, true);
+    setVisible(els.empty, false);
+    if (global.Daily && typeof global.Daily.paint === 'function') global.Daily.paint();
+    if (celebrate && global.Daily && typeof global.Daily.showCelebration === 'function') {
+      global.Daily.showCelebration();
+    }
+  }
+
+  function finishShort(topicLeft) {
+    var keyword = session.filter && session.filter.keyword;
+    var still = reviewsNeeded();
+    var widened = !!session.widen;
+    var left = typeof topicLeft === 'number' ? topicLeft : (session.topicLeft || 0);
+    endSession();
+    setVisible(els.session, false);
+    setVisible(els.idle, true);
+    if (global.Daily && typeof global.Daily.paint === 'function') global.Daily.paint();
+    var snap = global.Daily && typeof global.Daily.snapshot === 'function'
+      ? global.Daily.snapshot(getAppCards())
+      : null;
+    if (snap && snap.done) {
+      setVisible(els.empty, false);
+      return;
+    }
+    setVisible(els.empty, true);
+    if (!els.empty) return;
+    if (keyword && !widened) {
+      els.empty.textContent =
+        "Only " + left + " cards left in '" + keyword + "'. " +
+        still + " still to go for today's " + goalSize() + ".";
+    } else if (still > 0) {
+      els.empty.textContent =
+        "Your desk is clear — no cards due. " + still + " still to go for today's " + goalSize() + ".";
+    } else {
+      els.empty.textContent = 'Your desk is clear — no cards due. Widen filters, or return tomorrow.';
+    }
+  }
+
+  function showWidenPrompt(left) {
+    var keyword = (session.filter && session.filter.keyword) || 'this topic';
+    var n = typeof left === 'number' && left > 0 ? left : 0;
+    session.topicLeft = n;
+    var message = widenMessage(keyword, n);
+    session.active = true;
+    session.starting = false;
+    session.locked = false;
+    if (!els.widen) {
+      session.waiting = false;
+      var ok = typeof global.confirm === 'function' && global.confirm(message);
+      if (ok) acceptWiden();
+      else finishShort(n);
+      return;
+    }
+    session.waiting = true;
+    if (els.widenText) els.widenText.textContent = message;
+    setVisible(els.idle, false);
+    setVisible(els.empty, false);
+    setVisible(els.session, true);
+    setVisible(els.flashcard, false);
+    setVisible(els.reveal, false);
+    showRatingButtons(false);
+    setVisible(els.widen, true);
+    enterPracticeFocus();
+    updateProgress();
+  }
+
+  function acceptWiden() {
+    session.widen = true;
+    session.waiting = false;
+    setVisible(els.widen, false);
+    ensureReviewSupply();
+    if (reviewsNeeded() <= 0) {
+      finishGoal();
+      return;
+    }
+    if (session.index < session.queue.length) {
+      setVisible(els.idle, false);
+      setVisible(els.empty, false);
+      setVisible(els.session, true);
+      setVisible(els.flashcard, true);
+      renderCard();
+      playCardAudio(currentCard());
+      enterPracticeFocus();
+      return;
+    }
+    finishShort(session.topicLeft);
+  }
+
+  function declineWiden() {
+    if (!session.waiting) return;
+    var left = session.topicLeft || 0;
+    session.waiting = false;
+    setVisible(els.widen, false);
+    finishShort(left);
+  }
+
   function advanceQueue() {
     session.locked = false;
     session.revealAfter = Date.now() + 280;
     session.index += 1;
     session.flipped = false;
-    if (session.index >= session.queue.length) {
-      endSession();
-      setVisible(els.session, false);
-      setVisible(els.idle, true);
-      if (global.Daily && typeof global.Daily.paint === 'function') global.Daily.paint();
-      if (session.celebrate && global.Daily && typeof global.Daily.showCelebration === 'function') {
-        global.Daily.showCelebration();
-      }
-      session.celebrate = false;
-      var snap = global.Daily && typeof global.Daily.snapshot === 'function'
-        ? global.Daily.snapshot(getAppCards())
-        : null;
-      if (!snap || !snap.done) {
-        setVisible(els.empty, true);
-        if (els.empty) els.empty.textContent = 'Session complete. Start again whenever you are ready.';
-      }
+    var step = continueAfterAdvance();
+    if (step === 'goal') {
+      finishGoal();
+      return;
+    }
+    if (step === 'widen') {
+      showWidenPrompt(session.topicLeft);
+      return;
+    }
+    if (step === 'short') {
+      finishShort(session.topicLeft);
       return;
     }
     renderCard();
@@ -655,12 +925,14 @@
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (session.locked || !session.flipped) return;
+      if (session.locked || !session.flipped || session.waiting) return;
       session.locked = true;
       if (global.App && typeof global.App.setCardStatus === 'function') {
         global.App.setCardStatus(card.id, 'known');
       } else if (global.StatusStore) {
         global.StatusStore.setCardStatus(card, 'known');
+      } else {
+        card.status = 'known';
       }
       advanceQueue();
     });
@@ -673,48 +945,58 @@
     };
   }
 
-  function startSession(filter) {
-    if (session.active || session.starting) return;
+  function startSession(filter, opts) {
+    if (session.active || session.starting || session.waiting) return;
     if (!global.SRS) {
       console.error('Cards: window.SRS is required');
       return;
     }
+    opts = opts || {};
     session.starting = true;
+    session.mode = opts.extra ? 'extra' : 'goal';
+    session.extraTarget = opts.extra ? (opts.extraTarget || EXTRA_ROUND) : EXTRA_ROUND;
+    session.reviewsAtStart = typeof opts.reviewsAtStart === 'number' ? opts.reviewsAtStart : dailyReviewed();
+    session.widen = !!opts.widen;
+    session.waiting = false;
+    session.celebrate = false;
+    session.revealAfter = 0;
+    session.topicLeft = 0;
 
     filter = filter || readFilterFromDom() || {};
     session.filter = {
       keyword: filter.keyword || undefined,
     };
 
-    var cards = getAppCards().filter(function (c) {
-      return cardMatchesFilter(c, session.filter);
-    });
-    var ids = cards.map(function (c) { return c.id; });
-    var dueIds = global.SRS.dueCards(ids);
-    var dueSet = {};
-    for (var i = 0; i < dueIds.length; i++) dueSet[dueIds[i]] = true;
-
-    var queue = cards.filter(function (c) { return dueSet[c.id]; });
-    queue = shuffle(queue);
-    var snap = global.Daily && typeof global.Daily.snapshot === 'function'
-      ? global.Daily.snapshot(getAppCards())
-      : null;
-    if (snap) queue = queue.slice(0, snap.remaining);
-
-    session.celebrate = false;
-    session.revealAfter = 0;
+    var need = reviewsNeeded();
+    var queue = need > 0 ? takeCards(session.widen ? {} : session.filter, need) : [];
     session.queue = queue;
     session.index = 0;
     session.flipped = false;
     session.totalDueAtStart = queue.length;
     ensureCharactersLoaded();
 
-    if (!queue.length) {
+    if (need <= 0) {
       session.active = false;
       session.starting = false;
       session.locked = false;
+      return;
+    }
+
+    if (!queue.length) {
+      var supply = ensureReviewSupply();
+      session.starting = false;
+      if (supply.canWiden) {
+        showWidenPrompt(supply.leftInTopic);
+        return;
+      }
+      session.active = false;
+      session.locked = false;
       setVisible(els.idle, true);
       setVisible(els.session, false);
+      setVisible(els.widen, false);
+      var snap = global.Daily && typeof global.Daily.snapshot === 'function'
+        ? global.Daily.snapshot(getAppCards())
+        : null;
       if (snap && snap.done && global.Daily && typeof global.Daily.paint === 'function') {
         global.Daily.paint();
         setVisible(els.empty, false);
@@ -733,6 +1015,7 @@
     session.starting = false;
     session.locked = false;
 
+    setVisible(els.widen, false);
     setVisible(els.idle, false);
     setVisible(els.empty, false);
     setVisible(els.session, true);
@@ -741,8 +1024,13 @@
     enterPracticeFocus();
   }
 
+  function startMore() {
+    if (session.active || session.starting || session.waiting) return;
+    startSession(readFilterFromDom(), { extra: true, extraTarget: EXTRA_ROUND });
+  }
+
   function flip() {
-    if (!session.active || !currentCard()) return;
+    if (!session.active || session.waiting || !currentCard()) return;
     if (session.flipped) return;
     if (Date.now() < session.revealAfter) return;
     session.flipped = true;
@@ -751,7 +1039,7 @@
   }
 
   function rate(rating) {
-    if (!session.active || !session.flipped || session.locked) return;
+    if (!session.active || session.waiting || !session.flipped || session.locked) return;
     var card = currentCard();
     if (!card || !global.SRS) return;
     session.locked = true;
@@ -781,12 +1069,17 @@
     session.active = false;
     session.starting = false;
     session.locked = false;
+    session.waiting = false;
+    session.widen = false;
+    session.mode = 'goal';
+    session.celebrate = false;
     session.queue = [];
     session.index = 0;
     session.flipped = false;
     blockStartClicksUntil = Date.now() + 400;
     showRatingButtons(false);
     setVisible(els.reveal, false);
+    setVisible(els.widen, false);
     if (els.flashcard) els.flashcard.classList.remove('is-flipped');
     exitPracticeFocus();
   }
@@ -920,7 +1213,7 @@
   }
 
   function onKeydown(e) {
-    if (!session.active) return;
+    if (!session.active || session.waiting) return;
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -944,6 +1237,24 @@
       els.start.addEventListener('click', function () {
         if (Date.now() < blockStartClicksUntil) return;
         startSession(readFilterFromDom());
+      });
+    }
+    ['study-more', 'study-more-card'].forEach(function (id) {
+      var more = $(id);
+      if (!more || more.__studyMore) return;
+      more.__studyMore = true;
+      more.addEventListener('click', function () {
+        startMore();
+      });
+    });
+    if (els.widenYes) {
+      els.widenYes.addEventListener('click', function () {
+        acceptWiden();
+      });
+    }
+    if (els.widenNo) {
+      els.widenNo.addEventListener('click', function () {
+        declineWiden();
       });
     }
     if (els.reveal) {
@@ -997,11 +1308,18 @@
   global.Cards = {
     init: init,
     startSession: startSession,
+    startMore: startMore,
     flip: flip,
     rate: rate,
     endSession: endSession,
     enterPracticeFocus: enterPracticeFocus,
     exitPracticeFocus: exitPracticeFocus,
+    reviewsNeeded: reviewsNeeded,
+    takeCards: takeCards,
+    topUpSession: topUpSession,
+    continueAfterAdvance: continueAfterAdvance,
+    widenMessage: widenMessage,
+    EXTRA_ROUND: EXTRA_ROUND,
   };
   global.Cards.session = session;
   global.Cards.renderCard = renderCard;
