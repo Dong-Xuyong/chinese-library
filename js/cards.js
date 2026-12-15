@@ -4,7 +4,7 @@
  * Expected DOM IDs (created if missing under #view-study when possible):
  *   #view-study, #study-filters, #study-start, #study-session,
  *   #flashcard, #flashcard-front, #flashcard-back, #study-actions,
- *   #btn-again, #btn-hard, #btn-good, #btn-easy, #study-progress,
+ *   #btn-good, #btn-mark-known, #study-progress,
  *   #study-empty, #btn-reveal
  *
  * App.cards items: { id, hanzi, pinyin, pos, gloss, example, exampleEn, keywords, status }
@@ -213,10 +213,8 @@
     els.reveal = $('btn-reveal') || ensureEl('btn-reveal', 'button', els.session, 'btn-reveal');
     if (els.reveal && !els.reveal.textContent.trim()) els.reveal.textContent = 'Reveal answer';
 
-    els.again = $('btn-again') || ensureEl('btn-again', 'button', els.actions, 'btn-again');
-    els.hard = $('btn-hard') || ensureEl('btn-hard', 'button', els.actions, 'btn-hard');
     els.good = $('btn-good') || ensureEl('btn-good', 'button', els.actions, 'btn-good');
-    els.easy = $('btn-easy') || ensureEl('btn-easy', 'button', els.actions, 'btn-easy');
+    els.markKnown = $('btn-mark-known');
 
     els.widen = $('study-widen');
     els.widenText = $('study-widen-text');
@@ -422,8 +420,8 @@
     return ahead + duePool(filter, queuedIdSet()).length;
   }
 
-  // Queue length follows counted reviews. Mark as known does not count, and a
-  // restored queue can be shorter than today's goal, so pull more due cards.
+  // Queue length follows counted reviews. Good, Mark as known, and a swipe
+  // each add one. A restored queue can still be shorter than today's goal.
   function ensureReviewSupply() {
     var missing = slotsOpen();
     var added = 0;
@@ -476,10 +474,8 @@
 
   function showRatingButtons(show) {
     setVisible(els.actions, show);
-    if (els.again) els.again.disabled = !show;
-    if (els.hard) els.hard.disabled = !show;
     if (els.good) els.good.disabled = !show;
-    if (els.easy) els.easy.disabled = !show;
+    if (els.markKnown) els.markKnown.disabled = !show;
   }
 
   function dailyReviewed() {
@@ -707,11 +703,6 @@
         if (card.pos) parts.push('<div class="flashcard-pos">' + escapeHtml(card.pos) + '</div>');
         if (card.gloss) parts.push('<div class="flashcard-gloss">' + escapeHtml(card.gloss) + '</div>');
         parts.push(audioButtonHtml(card));
-        if (card.status !== 'known') {
-          parts.push(
-            '<button type="button" class="btn btn-primary btn-mark-known" data-mark-known>Mark as known</button>'
-          );
-        }
         parts.push(flashcardOriginsHtml(card));
         if (card.example || card.exampleEn) {
           parts.push(
@@ -724,7 +715,6 @@
         els.back.innerHTML = parts.join('');
         setVisible(els.back, true);
         wireAudioButton(els.back, card);
-        wireMarkKnown(els.back, card);
         wireOriginToggles(els.back);
         ensureCharactersLoaded(function () {
           if (!session.flipped || currentCard() !== card) return;
@@ -753,6 +743,7 @@
     }
 
     showRatingButtons(!!session.flipped);
+    syncMarkKnown(card);
     updateProgress();
   }
 
@@ -918,24 +909,41 @@
     renderCard();
   }
 
-  function wireMarkKnown(root, card) {
-    if (!root || !card) return;
-    var btn = root.querySelector('[data-mark-known]');
+  function syncMarkKnown(card) {
+    var btn = els.markKnown;
     if (!btn) return;
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (session.locked || !session.flipped || session.waiting) return;
-      session.locked = true;
-      if (global.App && typeof global.App.setCardStatus === 'function') {
-        global.App.setCardStatus(card.id, 'known');
-      } else if (global.StatusStore) {
-        global.StatusStore.setCardStatus(card, 'known');
-      } else {
-        card.status = 'known';
+    var show = !!(session.flipped && card && card.status !== 'known');
+    btn.hidden = !show;
+  }
+
+  function countAnswer(rating, t) {
+    try {
+      if (global.JourneyStore && typeof global.JourneyStore.logStudy === 'function') {
+        global.JourneyStore.logStudy(1);
       }
-      advanceQueue();
-    });
+      if (global.Daily && typeof global.Daily.recordReview === 'function') {
+        var result = global.Daily.recordReview(rating, t);
+        if (result && result.justHit) session.celebrate = true;
+      }
+    } catch (err) {
+      /* still move on so a storage failure cannot grade the same card twice */
+    }
+  }
+
+  function markCurrentKnown() {
+    if (session.locked || !session.flipped || session.waiting) return;
+    var card = currentCard();
+    if (!card || card.status === 'known') return;
+    session.locked = true;
+    if (global.App && typeof global.App.setCardStatus === 'function') {
+      global.App.setCardStatus(card.id, 'known');
+    } else if (global.StatusStore) {
+      global.StatusStore.setCardStatus(card, 'known');
+    } else {
+      card.status = 'known';
+    }
+    countAnswer('good');
+    advanceQueue();
   }
 
   function readFilterFromDom() {
@@ -1051,17 +1059,7 @@
       session.locked = false;
       return;
     }
-    try {
-      if (global.JourneyStore && typeof global.JourneyStore.logStudy === "function") {
-        global.JourneyStore.logStudy(1);
-      }
-      if (global.Daily && typeof global.Daily.recordReview === "function") {
-        var result = global.Daily.recordReview(rating, reviewed && reviewed.last);
-        if (result && result.justHit) session.celebrate = true;
-      }
-    } catch (err) {
-      /* still move on so a storage failure cannot grade the same card twice */
-    }
+    countAnswer(rating, reviewed && reviewed.last);
     advanceQueue();
   }
 
@@ -1223,10 +1221,10 @@
       return;
     }
     if (!session.flipped) return;
-    if (e.key === '1') { e.preventDefault(); rate('again'); }
-    else if (e.key === '2') { e.preventDefault(); rate('hard'); }
-    else if (e.key === '3') { e.preventDefault(); rate('good'); }
-    else if (e.key === '4') { e.preventDefault(); rate('easy'); }
+    if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+      e.preventDefault();
+      rate('good');
+    }
   }
 
   function wireEvents() {
@@ -1277,10 +1275,14 @@
         }
       });
     }
-    if (els.again) els.again.addEventListener('click', function () { rate('again'); });
-    if (els.hard) els.hard.addEventListener('click', function () { rate('hard'); });
     if (els.good) els.good.addEventListener('click', function () { rate('good'); });
-    if (els.easy) els.easy.addEventListener('click', function () { rate('easy'); });
+    if (els.markKnown) {
+      els.markKnown.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        markCurrentKnown();
+      });
+    }
     if (els.exitFocus) {
       els.exitFocus.addEventListener('click', function (e) {
         e.preventDefault();
