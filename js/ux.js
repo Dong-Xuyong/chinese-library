@@ -434,10 +434,7 @@
 
   function annotateKeys() {
     var map = [
-      ["btn-again", "1 ←", "1 ArrowLeft"],
-      ["btn-hard", "2 ↓", "2 ArrowDown"],
-      ["btn-good", "3 ↑", "3 ArrowUp"],
-      ["btn-easy", "4 →", "4 ArrowRight"],
+      ["btn-good", "1–4", "1 2 3 4"],
     ];
     for (var i = 0; i < map.length; i++) {
       var button = document.getElementById(map[i][0]);
@@ -520,7 +517,7 @@
       var keys = document.createElement("p");
       keys.id = "ux-keys";
       keys.className = "ux-keys";
-      keys.textContent = "Space or Enter reveals. Arrows move, then grade. 1–4 grade. S speaks. Swipe up to reveal.";
+      keys.textContent = "Space or Enter reveals. 1–4 mark Good. S speaks. Swipe up to reveal, left for Again, right for Good.";
       study.appendChild(keys);
     }
 
@@ -603,14 +600,8 @@
     if ((key === " " || event.code === "Space" || key === "Enter") && !onControl(event.target)) {
       acted = !faceUp() ? reveal() : false;
       if (key === " " || event.code === "Space") acted = true;
-    } else if (key === "1" || (faceUp() && key === "ArrowLeft")) {
-      acted = grade("btn-again");
-    } else if (key === "2" || (faceUp() && key === "ArrowDown")) {
-      acted = grade("btn-hard");
-    } else if (key === "3" || (faceUp() && key === "ArrowUp")) {
+    } else if (faceUp() && (key === "1" || key === "2" || key === "3" || key === "4" || key === "ArrowLeft" || key === "ArrowDown" || key === "ArrowRight" || key === "ArrowUp")) {
       acted = grade("btn-good");
-    } else if (key === "4" || (faceUp() && key === "ArrowRight")) {
-      acted = grade("btn-easy");
     } else if (!faceUp() && key === "ArrowLeft") {
       acted = step(-1);
     } else if (!faceUp() && key === "ArrowRight") {
@@ -700,6 +691,34 @@
     }
   }
 
+  function commitSwipe(rating) {
+    var live = session();
+    if (!live || !live.flipped || !live.queue || !live.queue.length) return false;
+    if (!global.Cards || typeof global.Cards.rate !== "function") return false;
+    var next = live.index + 1;
+    var need = typeof global.Cards.reviewsNeeded === "function" ? global.Cards.reviewsNeeded() : 0;
+    if (next >= live.queue.length) {
+      if (need <= 1) {
+        save({ active: false, flipped: false, index: 0, cardId: "", queueIds: [] });
+        resumeLock += 1;
+        global.setTimeout(function () {
+          resumeLock -= 1;
+          paintContinue();
+        }, 0);
+      }
+    } else {
+      save({
+        active: true,
+        flipped: false,
+        index: next,
+        cardId: live.queue[next].id,
+      });
+    }
+    global.Cards.rate(rating);
+    global.setTimeout(function () { save(); }, 0);
+    return true;
+  }
+
   function finishSwipe(dx, dy) {
     var distanceX = Math.abs(dx);
     var distanceY = Math.abs(dy);
@@ -711,10 +730,10 @@
     }
     if (distanceX > distanceY && distanceX > 48) {
       if (dx < 0) {
-        if (faceUp()) grade("btn-again");
+        if (faceUp()) commitSwipe("again");
         else step(-1);
       } else if (faceUp()) {
-        grade("btn-good");
+        commitSwipe("good");
       } else {
         step(1);
       }

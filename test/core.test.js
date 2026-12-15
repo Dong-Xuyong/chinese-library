@@ -425,11 +425,13 @@ function gradeQueued(ctx) {
 function markKnownQueued(ctx) {
   const live = ctx.Cards.session;
   live.queue[live.index].status = "known";
+  ctx.JourneyStore.logStudy(1);
+  ctx.Daily.recordReview("good", Date.now());
   live.index += 1;
   return ctx.Cards.continueAfterAdvance();
 }
 
-test("mark as known refills the practice queue until the daily goal", () => {
+test("mark as known counts once toward the daily goal", () => {
   const cards = learningCards(40, "internet", "net-");
   const ctx = practiceContext(cards);
   const live = ctx.Cards.session;
@@ -442,9 +444,9 @@ test("mark as known refills the practice queue until the daily goal", () => {
 
   for (let i = 0; i < 13; i++) assert.equal(gradeQueued(ctx), "card");
   for (let i = 0; i < 3; i++) assert.equal(markKnownQueued(ctx), "card");
-  assert.equal(ctx.Daily.reviewedToday(), 13);
+  assert.equal(ctx.Daily.reviewedToday(), 16);
   assert.equal(live.index, 16);
-  assert.ok(live.index < live.queue.length);
+  assert.equal(live.queue.length, 20);
 
   let guard = 0;
   while (ctx.Daily.reviewedToday() < 20) {
@@ -455,7 +457,7 @@ test("mark as known refills the practice queue until the daily goal", () => {
     else assert.equal(step, "goal");
   }
   assert.equal(ctx.Daily.reviewedToday(), 20);
-  assert.ok(live.queue.length > 20);
+  assert.equal(live.queue.length, 20);
 });
 
 test("a restored queue clamped short of the goal is topped up", () => {
@@ -579,4 +581,21 @@ test("study more grades add xp and leave the daily ring and streak complete", ()
   assert.equal(ctx.Daily.ringDisplay(30).shown, 20);
   assert.equal(ctx.Daily.ringDisplay(30).extra, 10);
   assert.equal(ctx.Daily.loadGame().xp, before.xp + 100);
+});
+
+test("answer screen keeps Good and Mark as known", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));
+  assert.match(actions, /id="btn-good"/);
+  assert.match(actions, /Mark as known/);
+  assert.doesNotMatch(actions, /id="btn-again"/);
+  assert.doesNotMatch(actions, /id="btn-hard"/);
+  assert.doesNotMatch(actions, /id="btn-easy"/);
+  const cards = fs.readFileSync(path.join(root, "js/cards.js"), "utf8");
+  assert.match(cards, /commit|countAnswer\('good'\)|countAnswer\("good"\)/);
+  assert.match(cards, /rate\('good'\)/);
+  assert.doesNotMatch(cards, /rate\('again'\)/);
+  const ux = fs.readFileSync(path.join(root, "js/ux.js"), "utf8");
+  assert.match(ux, /commitSwipe\("again"\)/);
+  assert.match(ux, /commitSwipe\("good"\)/);
 });
