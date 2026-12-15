@@ -443,6 +443,7 @@ test("mark as known counts once toward the daily goal", () => {
   assert.equal(live.queue.length, 20);
 
   for (let i = 0; i < 13; i++) assert.equal(gradeQueued(ctx), "card");
+  assert.equal(ctx.Daily.reviewedToday(), 13);
   for (let i = 0; i < 3; i++) assert.equal(markKnownQueued(ctx), "card");
   assert.equal(ctx.Daily.reviewedToday(), 16);
   assert.equal(live.index, 16);

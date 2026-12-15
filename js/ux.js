@@ -433,20 +433,9 @@
   }
 
   function annotateKeys() {
-    var map = [
-      ["btn-good", "1–4", "1 2 3 4"],
-    ];
-    for (var i = 0; i < map.length; i++) {
-      var button = document.getElementById(map[i][0]);
-      if (!button) continue;
-      var key = button.querySelector(".rate-key");
-      if (key && !key.getAttribute("data-ux")) {
-        key.setAttribute("data-ux", "1");
-        key.textContent = map[i][1];
-      }
-      if (!button.getAttribute("aria-keyshortcuts")) {
-        button.setAttribute("aria-keyshortcuts", map[i][2]);
-      }
+    var good = document.getElementById("btn-good");
+    if (good && !good.getAttribute("aria-keyshortcuts")) {
+      good.setAttribute("aria-keyshortcuts", "ArrowUp");
     }
     var reveal = document.getElementById("btn-reveal");
     if (reveal && !reveal.getAttribute("aria-keyshortcuts")) {
@@ -517,7 +506,7 @@
       var keys = document.createElement("p");
       keys.id = "ux-keys";
       keys.className = "ux-keys";
-      keys.textContent = "Space or Enter reveals. 1–4 mark Good. S speaks. Swipe up to reveal, left for Again, right for Good.";
+      keys.textContent = "Space or Enter reveals. Arrows move, then Good grades. S speaks. Swipe up to reveal, left for Again, right for Good.";
       study.appendChild(keys);
     }
 
@@ -549,6 +538,32 @@
     if (!button || button.disabled || button.hidden) return false;
     button.click();
     return true;
+  }
+
+  function rememberGrade() {
+    var live = session();
+    if (!live || !live.queue || !live.queue.length) return;
+    var next = live.index + 1;
+    var need = global.Cards && typeof global.Cards.reviewsNeeded === "function"
+      ? global.Cards.reviewsNeeded()
+      : 0;
+    if (next >= live.queue.length) {
+      if (need <= 1) {
+        save({ active: false, flipped: false, index: 0, cardId: "", queueIds: [] });
+        resumeLock += 1;
+        global.setTimeout(function () {
+          resumeLock -= 1;
+          paintContinue();
+        }, 0);
+      }
+      return;
+    }
+    save({
+      active: true,
+      flipped: false,
+      index: next,
+      cardId: live.queue[next].id,
+    });
   }
 
   function step(delta) {
@@ -841,29 +856,7 @@
         if (event.target.closest("[data-audio-btn]")) manualSpeak = true;
         var gradeBtn = event.target.closest("#btn-again, #btn-hard, #btn-good, #btn-easy");
         if (!gradeBtn) return;
-        var live = session();
-        if (!live || !live.queue || !live.queue.length) return;
-        var next = live.index + 1;
-        var need = global.Cards && typeof global.Cards.reviewsNeeded === "function"
-          ? global.Cards.reviewsNeeded()
-          : 0;
-        if (next >= live.queue.length) {
-          if (need <= 1) {
-            save({ active: false, flipped: false, index: 0, cardId: "", queueIds: [] });
-            resumeLock += 1;
-            global.setTimeout(function () {
-              resumeLock -= 1;
-              paintContinue();
-            }, 0);
-          }
-          return;
-        }
-        save({
-          active: true,
-          flipped: false,
-          index: next,
-          cardId: live.queue[next].id,
-        });
+        rememberGrade();
       },
       true
     );
