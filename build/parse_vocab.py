@@ -210,6 +210,28 @@ def extract_audio_name(line: str) -> str:
     return (m.group(1) or "").strip() if m else ""
 
 
+def translation_text(text: str) -> str:
+    """The Translation quote, including apostrophes such as I've and don't.
+
+    A character class that treats ' as the end of the quote cuts
+    "I've been too busy…" down to I.
+    """
+    if not text:
+        return ""
+    match = re.search(
+        r"""Translation:\s*(?:(?P<q>["'])(?P<quoted>.*?)(?P=q)|(?P<plain>[^.]+(?:\.[^.]+)*\.?))""",
+        text,
+        re.I | re.S,
+    )
+    if not match:
+        return ""
+    en = match.group("quoted") if match.group("quoted") is not None else (match.group("plain") or "")
+    en = en.strip().strip("\"'")
+    if " This sentence" in en:
+        en = en.split(" This sentence", 1)[0].strip().rstrip(".")
+    return re.sub(r"\s+", " ", en).strip()
+
+
 def extract_usage(details_inner: str) -> tuple[str, str, str]:
     if not details_inner:
         return "", "", ""
@@ -226,16 +248,7 @@ def extract_usage(details_inner: str) -> tuple[str, str, str]:
         rest = body[bold_zh.end() :]
         pm = re.match(r"\s*\((?P<pinyin>[^)]+)\)\.?\s*", rest)
         pinyin = pm.group("pinyin").strip() if pm else ""
-        after = rest[pm.end() :] if pm else rest
-        tm = re.search(
-            r"Translation:\s*(?P<en>[\"']([^\"']+)[\"']|([^.]+\.?))",
-            after,
-            re.I,
-        )
-        en = ""
-        if tm:
-            en = (tm.group(2) or tm.group(3) or tm.group("en") or "").strip()
-            en = en.strip("\"'")
+        en = translation_text(body)
         return zh, pinyin, en
 
     parts = USAGE_PARTS_RE.search(body)
@@ -243,14 +256,7 @@ def extract_usage(details_inner: str) -> tuple[str, str, str]:
         return "", "", ""
     zh = (parts.group("zh") or "").strip()
     pinyin = (parts.group("pinyin") or "").strip()
-    en_raw = (parts.group("en") or "").strip()
-    en = en_raw.strip("\"'").strip()
-    # Drop trailing explanatory sentence after Translation quote if glued
-    if en.startswith('"') or en.startswith("'"):
-        en = en.strip("\"'")
-    # Keep first sentence-ish for Translation
-    if " This sentence" in en:
-        en = en.split(" This sentence", 1)[0].strip().rstrip(".")
+    en = translation_text(body)
     return zh, pinyin, en
 
 

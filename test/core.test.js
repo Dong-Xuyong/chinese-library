@@ -753,6 +753,192 @@ test("enrichment has no template sentences or leaked markup", () => {
   assert.match(dirty, /an adjective/);
 });
 
+function miniDocument() {
+  const ids = {};
+  function make(tag) {
+    const node = {
+      tagName: tag,
+      className: "",
+      textContent: "",
+      hidden: false,
+      value: "",
+      style: { display: "" },
+      children: [],
+      parentElement: null,
+      attributes: {},
+      scrollTop: 0,
+      scrollLeft: 0,
+    };
+    let id = "";
+    Object.defineProperty(node, "id", {
+      get() { return id; },
+      set(value) {
+        if (id && ids[id] === node) delete ids[id];
+        id = String(value || "");
+        if (id) ids[id] = node;
+      },
+    });
+    node.classList = {
+      toggle(name, on) {
+        const parts = node.className.split(/\s+/).filter(Boolean).filter((part) => part !== name);
+        const has = node.className.split(/\s+/).includes(name);
+        if (on === undefined ? !has : on) parts.push(name);
+        node.className = parts.join(" ");
+      },
+      add(name) { node.classList.toggle(name, true); },
+      remove(name) { node.classList.toggle(name, false); },
+      contains(name) { return node.className.split(/\s+/).includes(name); },
+    };
+    node.setAttribute = (key, value) => { node.attributes[key] = String(value); };
+    node.getAttribute = (key) => (Object.prototype.hasOwnProperty.call(node.attributes, key) ? node.attributes[key] : null);
+    node.removeAttribute = (key) => { delete node.attributes[key]; };
+    node.appendChild = (child) => {
+      if (child.parentElement) {
+        child.parentElement.children = child.parentElement.children.filter((item) => item !== child);
+      }
+      child.parentElement = node;
+      node.children.push(child);
+      return child;
+    };
+    node.insertBefore = (child, ref) => {
+      if (child.parentElement) {
+        child.parentElement.children = child.parentElement.children.filter((item) => item !== child);
+      }
+      child.parentElement = node;
+      const at = node.children.indexOf(ref);
+      if (at < 0) node.children.unshift(child);
+      else node.children.splice(at, 0, child);
+      return child;
+    };
+    function walk(sel, found) {
+      node.children.forEach((child) => {
+        if (matches(child, sel)) found.push(child);
+        child.querySelectorAll(sel).forEach((item) => found.push(item));
+      });
+    }
+    node.querySelectorAll = (sel) => {
+      const found = [];
+      walk(sel, found);
+      return found;
+    };
+    node.querySelector = (sel) => node.querySelectorAll(sel)[0] || null;
+    node.addEventListener = () => {};
+    node.focus = () => {};
+    node.closest = () => null;
+    Object.defineProperty(node, "innerHTML", {
+      get() { return node._html || ""; },
+      set(value) {
+        node._html = String(value);
+        node.children = [];
+        if (String(value).includes("data-known-slot")) {
+          const slot = make("div");
+          slot.className = "flashcard-known-slot";
+          slot.setAttribute("data-known-slot", "");
+          node.appendChild(slot);
+        }
+      },
+    });
+    return node;
+  }
+  function matches(node, sel) {
+    if (sel === "[data-known-slot]") return node.getAttribute("data-known-slot") !== null;
+    if (sel === "[data-mark-known]") return node.getAttribute("data-mark-known") !== null;
+    if (sel === "[data-audio-btn]") return node.getAttribute("data-audio-btn") !== null;
+    if (sel === "[data-audio-example]") return node.getAttribute("data-audio-example") !== null;
+    if (sel === "[data-origin-toggle]") return node.getAttribute("data-origin-toggle") !== null;
+    if (sel.charAt(0) === "#") return node.id === sel.slice(1);
+    if (sel.charAt(0) === ".") return node.className.split(/\s+/).includes(sel.slice(1));
+    return false;
+  }
+  const doc = {
+    scrollingElement: null,
+    fullscreenElement: null,
+    getElementById(id) { return ids[id] || null; },
+    createElement: make,
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  doc.documentElement = make("html");
+  doc.body = make("body");
+  const view = make("div");
+  view.id = "view-study";
+  const actions = make("div");
+  actions.id = "study-actions";
+  const button = make("button");
+  button.id = "btn-mark-known";
+  button.textContent = "Mark as known";
+  button.setAttribute("data-mark-known", "");
+  actions.appendChild(button);
+  view.appendChild(actions);
+  doc.body.appendChild(view);
+  return doc;
+}
+
+test("answer cards show Mark as known, component lines, and the full example English", () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(root, "data/vocab.json"), "utf8"));
+  const enrich = JSON.parse(fs.readFileSync(path.join(root, "data/enrich.json"), "utf8"));
+  const cards = Array.isArray(vocab.cards) ? vocab.cards : vocab;
+  const ctx = loadScripts(["js/cards.js"]);
+  const tuo = cards.find((card) => card.id === "tuo-bu-liao-shen");
+  assert.equal(tuo.status, "known");
+  assert.equal(tuo.exampleEn, "I");
+  const tuoHtml = ctx.Cards.answerHtml(tuo, enrich.cards["tuo-bu-liao-shen"]);
+  assert.match(tuoHtml, /I've been too busy with work lately, unable to get away/);
+  assert.doesNotMatch(tuoHtml, /flashcard-example-en">I</);
+  assert.match(tuoHtml, /脱<\/button> radical /);
+  assert.match(tuoHtml, /不<\/button> radical /);
+  assert.match(tuoHtml, /了<\/button> radical /);
+  assert.match(tuoHtml, /身<\/button> radical /);
+  assert.equal((tuoHtml.match(/class="flashcard-components"/g) || []).length, 4);
+  assert.doesNotMatch(tuoHtml, /<details[^>]*>\s*<summary class="flashcard-label">🧩 Components/);
+
+  const blank = ctx.Cards.answerHtml(
+    { id: "blank", hanzi: "测试", pinyin: "cè shì", gloss: "to test" },
+    { chars: [{ char: "测" }, { char: "试" }] }
+  );
+  assert.doesNotMatch(blank, /🧩 Components/);
+
+  const stub = ctx.Cards.answerHtml(
+    { id: "stub", hanzi: "测", pinyin: "cè", gloss: "to test", example: "这是一句。", exampleEn: "I" },
+    {}
+  );
+  assert.doesNotMatch(stub, /flashcard-example-en/);
+
+  let stubs = 0;
+  for (const card of cards) {
+    const html = ctx.Cards.answerHtml(card, {});
+    const english = html.match(/flashcard-example-en">([^<]*)</);
+    if (!english) continue;
+    const text = english[1];
+    if (/[。！？]/.test(card.example || "") && text.indexOf(" ") < 0 && text.length <= 8) stubs += 1;
+  }
+  assert.equal(stubs, 0);
+
+  const doc = miniDocument();
+  const ui = loadScripts(["js/cards.js"], { document: doc });
+  ui.App = { cards: [] };
+  ui.Cards.init();
+  function show(card) {
+    const live = ui.Cards.session;
+    live.active = true;
+    live.flipped = true;
+    live.waiting = false;
+    live.locked = false;
+    live.queue = [card];
+    live.index = 0;
+    ui.Cards.renderCard();
+    const button = doc.getElementById("btn-mark-known");
+    assert.equal(button.hidden, false, card.id);
+    assert.equal(button.parentElement.getAttribute("data-known-slot"), "");
+    assert.match(button.textContent, /Mark as known/);
+  }
+  show(tuo);
+  show({ id: "qi", hanzi: "其", pinyin: "qí", gloss: "its", status: "learning", pos: "pronoun" });
+  show({ id: "phrase", hanzi: "脱不了身", pinyin: "tuō bù liǎo shēn", gloss: "unable to get away", status: "learning", pos: "phrase" });
+});
+
 test("answer screen keeps Good and Mark as known", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));

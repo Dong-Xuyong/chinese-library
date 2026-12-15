@@ -929,6 +929,13 @@
   }
 
 
+  function shownDetailEnglish(card) {
+    if (window.Cards && typeof window.Cards.shownExampleEn === "function") {
+      return window.Cards.shownExampleEn(card);
+    }
+    return (card && card.exampleEn) || "";
+  }
+
   function openDetail(id) {
     const card = App.cards.find((c) => c.id === id);
     if (!card || !els.detail || !els.detailBody) return;
@@ -942,13 +949,14 @@
       )
       .join("");
 
+    const detailEnglish = shownDetailEnglish(card);
     const exampleBlock =
-      card.example || card.exampleEn || card.examplePinyin
+      card.example || detailEnglish || card.examplePinyin
         ? `<div class="detail-section">
             <h3>Example</h3>
             ${card.example ? `<p class="detail-example">${escapeHtml(card.example)}</p>` : ""}
             ${card.examplePinyin ? `<p class="detail-example-pinyin">${escapeHtml(showPinyin(card.examplePinyin))}</p>` : ""}
-            ${card.exampleEn ? `<p class="detail-example-en">${escapeHtml(card.exampleEn)}</p>` : ""}
+            ${detailEnglish ? `<p class="detail-example-en">${escapeHtml(detailEnglish)}</p>` : ""}
           </div>`
         : "";
 

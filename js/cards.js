@@ -816,7 +816,7 @@
     }
     var example = plainText((card && card.example) || extra.example);
     var examplePinyin = plainText((card && card.examplePinyin) || extra.examplePinyin);
-    var exampleEn = plainText((card && card.exampleEn) || extra.exampleEn);
+    var exampleEn = shownExampleEn(card, extra.exampleEn);
     if (example.indexOf("我在学") >= 0) {
       example = "";
       examplePinyin = "";
@@ -920,32 +920,49 @@
     );
   }
 
+  function quotedTranslation(details) {
+    var text = String(details || "");
+    var match = text.match(/Translation:\s*(["'])([\s\S]*?)\1/i);
+    if (!match) return "";
+    var en = match[2].replace(/\s+/g, " ").trim();
+    var cut = en.indexOf(" This sentence");
+    if (cut >= 0) en = en.slice(0, cut).trim().replace(/\.+$/, "");
+    return en;
+  }
+
+  function shownExampleEn(card, fallback) {
+    var example = plainText(card && card.example);
+    var stored = plainText(card && card.exampleEn);
+    var full = quotedTranslation(card && card.detailsHtml);
+    var en = stored;
+    if (example && full && stored !== full && (!stored || full.indexOf(stored) === 0)) {
+      en = full;
+    } else if (!example) {
+      en = stored || plainText(fallback);
+    }
+    if (!en) return "";
+    if (example && /[。！？]/.test(example) && en.indexOf(" ") < 0 && en.length <= 8) return "";
+    return en;
+  }
+
   function componentsHtml(chars) {
     if (!chars || !chars.length) return "";
-    var bits = [];
+    var lines = [];
     for (var i = 0; i < chars.length; i++) {
       var row = chars[i] || {};
-      if (!row.char) continue;
+      if (!row.char || (!row.radical && !row.components)) continue;
       var piece =
         '<button type="button" class="flashcard-char-link" data-origin-toggle data-char="' +
         escapeHtml(row.char) + '">' + escapeHtml(row.char) + "</button>";
       if (row.radical) piece += " radical " + escapeHtml(row.radical);
       if (row.components) piece += " · " + escapeHtml(row.components);
-      bits.push("<span class=\"flashcard-component\">" + piece + "</span>");
+      lines.push('<p class="flashcard-components">' + piece + "</p>");
     }
-    if (!bits.length) return "";
-    var line = bits.join('<span class="flashcard-component-sep"> · </span>');
-    if (chars.length > 2) {
-      return (
-        '<details class="flashcard-block flashcard-fold">' +
-        '<summary class="flashcard-label">🧩 Components</summary>' +
-        '<p class="flashcard-components">' + line + "</p></details>"
-      );
-    }
+    if (!lines.length) return "";
     return (
       '<section class="flashcard-block">' +
       '<h3 class="flashcard-label">🧩 Components</h3>' +
-      '<p class="flashcard-components">' + line + "</p></section>"
+      lines.join("") + "</section>"
     );
   }
 
@@ -1186,7 +1203,7 @@
   function syncMarkKnown(card) {
     var btn = els.markKnown || $('btn-mark-known');
     if (!btn) return;
-    var show = !!(session.flipped && card && card.status !== 'known');
+    var show = !!(session.flipped && card);
     if (show) {
       var slot = els.back && els.back.querySelector('[data-known-slot]');
       if (slot && btn.parentElement !== slot) slot.appendChild(btn);
@@ -1653,6 +1670,7 @@
     frontHtml: frontHtml,
     enrichFor: enrichFor,
     posBadge: posBadge,
+    shownExampleEn: shownExampleEn,
   };
   global.Cards.session = session;
   global.Cards.renderCard = renderCard;

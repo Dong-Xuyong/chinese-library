@@ -2387,7 +2387,11 @@ html.dark #flashcard .btn-mark-known.is-in-card {
 .flashcard-components {
   margin: 0;
   font-size: 0.86rem;
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+.flashcard-components + .flashcard-components {
+  margin-top: 2px;
 }
 
 .flashcard-char-link {
