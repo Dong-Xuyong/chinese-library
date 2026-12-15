@@ -4,7 +4,7 @@
  * Expected DOM IDs (created if missing under #view-study when possible):
  *   #view-study, #study-filters, #study-start, #study-session,
  *   #flashcard, #flashcard-front, #flashcard-back, #study-actions,
- *   #btn-good, #btn-mark-known, #study-progress,
+ *   #btn-good, #btn-mark-known, #fullscreen-btn, #study-progress,
  *   #study-empty, #btn-reveal
  *
  * App.cards items: { id, hanzi, pinyin, pos, gloss, example, exampleEn, keywords, status }
@@ -214,7 +214,8 @@
     if (els.reveal && !els.reveal.textContent.trim()) els.reveal.textContent = 'Reveal answer';
 
     els.good = $('btn-good') || ensureEl('btn-good', 'button', els.actions, 'btn-good');
-    els.markKnown = $('btn-mark-known');
+    if (els.good && !els.good.textContent.trim()) els.good.textContent = 'Good';
+    els.markKnown = $('btn-mark-known') || (els.actions && els.actions.querySelector('[data-mark-known]'));
 
     els.widen = $('study-widen');
     els.widenText = $('study-widen-text');
@@ -222,14 +223,25 @@
     els.widenNo = $('study-widen-no');
 
     els.exitFocus = $('practice-focus-exit');
-    if (!els.exitFocus && els.session) {
-      els.exitFocus = document.createElement('button');
-      els.exitFocus.type = 'button';
-      els.exitFocus.id = 'practice-focus-exit';
-      els.exitFocus.className = 'practice-focus-exit';
-      els.exitFocus.setAttribute('aria-label', 'Exit');
-      els.exitFocus.textContent = '\u00d7';
-      els.session.insertBefore(els.exitFocus, els.session.firstChild);
+    els.fullscreen = $('fullscreen-btn');
+    if (!els.fullscreen) {
+      var tools = document.querySelector('#view-study .study-tools');
+      var view = els.view || $('view-study');
+      if (!tools && view) {
+        tools = document.createElement('div');
+        tools.className = 'study-tools';
+        view.insertBefore(tools, view.firstChild);
+      }
+      if (tools) {
+        els.fullscreen = document.createElement('button');
+        els.fullscreen.type = 'button';
+        els.fullscreen.id = 'fullscreen-btn';
+        els.fullscreen.className = 'study-fullscreen-btn';
+        els.fullscreen.setAttribute('aria-pressed', 'false');
+        els.fullscreen.setAttribute('aria-label', 'Full screen');
+        els.fullscreen.textContent = 'Full screen';
+        tools.appendChild(els.fullscreen);
+      }
     }
   }
 
@@ -910,10 +922,10 @@
   }
 
   function syncMarkKnown(card) {
-    var btn = els.markKnown;
+    var btn = els.markKnown || $('btn-mark-known');
     if (!btn) return;
     var show = !!(session.flipped && card && card.status !== 'known');
-    btn.hidden = !show;
+    setVisible(btn, show);
   }
 
   function countAnswer(rating, t) {
@@ -1093,20 +1105,23 @@
   function requestPracticeFullscreen() {
     try {
       if (typeof document === 'undefined' || !document.documentElement) return;
-      if (typeof document.documentElement.requestFullscreen !== 'function') return;
       if (fullscreenNode()) return;
-      var pending = document.documentElement.requestFullscreen();
+      var el = document.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (typeof req !== 'function') return;
+      var pending = req.call(el);
       if (pending && typeof pending.catch === 'function') pending.catch(function () {});
     } catch (err) {
-      /* iOS and other browsers without the Fullscreen API */
+      /* iOS and other browsers without the Fullscreen API keep the CSS focus layout */
     }
   }
 
   function exitPracticeFullscreen() {
     try {
       if (!fullscreenNode()) return;
-      if (typeof document.exitFullscreen !== 'function') return;
-      var pending = document.exitFullscreen();
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (typeof exit !== 'function') return;
+      var pending = exit.call(document);
       if (pending && typeof pending.catch === 'function') pending.catch(function () {});
     } catch (err) {
       /* already left fullscreen */
@@ -1151,10 +1166,34 @@
     try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
   }
 
-  function placeExitButton() {
-    var btn = document.getElementById('practice-focus-exit');
-    if (!btn || !document.body || btn.parentElement === document.body) return;
-    document.body.appendChild(btn);
+  function fullscreenButton() {
+    return els.fullscreen || document.getElementById('fullscreen-btn');
+  }
+
+  function syncFullscreenButton() {
+    var btn = fullscreenButton();
+    if (!btn) return;
+    var on = !!(practiceFocus || fullscreenNode());
+    var label = on ? 'Exit full screen' : 'Full screen';
+    btn.textContent = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function placeFullscreenButton(active) {
+    var btn = fullscreenButton();
+    if (!btn || !document.body) return;
+    var tools = document.querySelector('#view-study .study-tools');
+    if (active) {
+      if (btn.parentElement !== document.body) document.body.appendChild(btn);
+      return;
+    }
+    if (tools && btn.parentElement !== tools) tools.appendChild(btn);
+  }
+
+  function togglePracticeFullscreen() {
+    if (practiceFocus || fullscreenNode()) exitPracticeFocus();
+    else enterPracticeFocus();
   }
 
   function enterPracticeFocus() {
@@ -1162,7 +1201,8 @@
     var already = practiceFocus;
     practiceFocus = true;
     document.documentElement.classList.add('practice-focus');
-    placeExitButton();
+    placeFullscreenButton(true);
+    syncFullscreenButton();
     resetPracticeScroll();
     if (!already) requestPracticeFullscreen();
     // Fullscreen and scroll anchoring can move the view after this turn.
@@ -1183,6 +1223,8 @@
     practiceFocus = false;
     browserFullscreen = false;
     document.documentElement.classList.remove('practice-focus');
+    placeFullscreenButton(false);
+    syncFullscreenButton();
     if (!was) return;
     exitPracticeFullscreen();
     focusCardIfStudying();
@@ -1193,13 +1235,19 @@
     if (active) {
       browserFullscreen = true;
       if (practiceFocus) resetPracticeScroll();
+      syncFullscreenButton();
       return;
     }
     // A rejected requestFullscreen (iOS) must not drop the focus layout.
-    if (!browserFullscreen || !practiceFocus) return;
+    if (!browserFullscreen || !practiceFocus) {
+      syncFullscreenButton();
+      return;
+    }
     browserFullscreen = false;
     practiceFocus = false;
     if (document.documentElement) document.documentElement.classList.remove('practice-focus');
+    placeFullscreenButton(false);
+    syncFullscreenButton();
     focusCardIfStudying();
   }
 
@@ -1211,6 +1259,7 @@
   }
 
   function onKeydown(e) {
+    if (!e || e.defaultPrevented) return;
     if (!session.active || session.waiting) return;
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -1283,6 +1332,13 @@
         markCurrentKnown();
       });
     }
+    if (els.fullscreen) {
+      els.fullscreen.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        togglePracticeFullscreen();
+      });
+    }
     if (els.exitFocus) {
       els.exitFocus.addEventListener('click', function (e) {
         e.preventDefault();
@@ -1302,6 +1358,8 @@
     populateFilters();
     wireEvents();
     showRatingButtons(false);
+    syncMarkKnown(null);
+    syncFullscreenButton();
     setVisible(els.empty, false);
     setVisible(els.idle, true);
     setVisible(els.session, false);
