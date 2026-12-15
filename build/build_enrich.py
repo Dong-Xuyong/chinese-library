@@ -239,17 +239,24 @@ def re_sub_parens(text: str) -> str:
     return re.sub(r"\([^)]*\)", " ", text or "")
 
 
+# A character this common (子, 一, 不, 大…) must not be the only reason a
+# longer card grows a word list. Single-character cards still use them.
+_COMMON_CHAR_CAP = 20
+
+
 def related_words(hanzi: str, hsk: dict, by_word: dict, limit: int = 3) -> list[dict[str, str]]:
     """Up to three common words. HSK level first, then the shortest.
 
     Words that are not on the HSK 1–6 list are left out, so a card shows
-    zero words rather than a rare or technical filler.
+    zero words rather than a rare or technical filler. A longer card uses
+    words that contain the whole card, or words built on its distinctive
+    character. It does not pad the list with words that only share 子 or 一.
     """
     chars = [ch for ch in hanzi if is_han(ch)]
     if not chars:
         return []
     full: list[tuple] = []
-    partial: list[tuple] = []
+    by_char: dict[str, list[tuple]] = {ch: [] for ch in chars}
     for word, info in hsk.items():
         if word == hanzi or info.get("proper"):
             continue
@@ -262,11 +269,25 @@ def related_words(hanzi: str, hsk: dict, by_word: dict, limit: int = 3) -> list[
         if gloss.lower().startswith("surname"):
             continue
         row = (info.get("level") or 9, len(word), word, info.get("pinyin") or "", gloss)
-        if len(hanzi) > 1 and hanzi in word:
+        if len(chars) > 1 and hanzi in word:
             full.append(row)
-        elif any(ch in word for ch in chars):
-            partial.append(row)
-    pool = full or partial
+        for ch in chars:
+            if ch in word:
+                by_char[ch].append(row)
+    if full:
+        pool = full
+    elif len(chars) == 1:
+        pool = by_char.get(chars[0], [])
+    else:
+        eligible = [
+            ch for ch in dict.fromkeys(chars)
+            if 1 <= len(by_char[ch]) <= _COMMON_CHAR_CAP
+        ]
+        if not eligible:
+            pool = []
+        else:
+            anchor = min(eligible, key=lambda ch: (min(by_char[ch]), len(by_char[ch]), ch))
+            pool = by_char[anchor]
     pool.sort()
     out = []
     seen: set[str] = set()
