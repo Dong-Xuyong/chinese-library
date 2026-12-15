@@ -8,6 +8,7 @@
   "use strict";
 
   const VOCAB_URL = "./data/vocab.json";
+  const ENRICH_URL = "./data/enrich.json";
   const CHARACTERS_URL = "./data/characters.json";
 
   /** @type {{ cards: any[], filtered: any[], filters: object, keywords: string[], posList: string[], counts: object }} */
@@ -1232,9 +1233,21 @@
     const startBtn = document.getElementById("study-start");
     if (startBtn) startBtn.disabled = true;
     try {
-      const res = await fetch(VOCAB_URL, { cache: "no-cache" });
+      const [res, enrichRes] = await Promise.all([
+        fetch(VOCAB_URL, { cache: "no-cache" }),
+        fetch(ENRICH_URL, { cache: "no-cache" }).catch(() => null),
+      ]);
       if (!res.ok) throw new Error(`Failed to load vocab (${res.status})`);
       const data = await res.json();
+      App.enrich = { cards: {} };
+      if (enrichRes && enrichRes.ok) {
+        try {
+          const enrichData = await enrichRes.json();
+          if (enrichData && typeof enrichData === "object") App.enrich = enrichData;
+        } catch (enrichErr) {
+          console.warn("enrich.json failed to parse:", enrichErr);
+        }
+      }
       App.cards = Array.isArray(data.cards) ? data.cards : [];
       indexCards();
       installStatusFlush();

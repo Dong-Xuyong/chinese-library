@@ -9,3 +9,4 @@ __pycache__/
 .env
 
 data/char_batches/
+build/cache/

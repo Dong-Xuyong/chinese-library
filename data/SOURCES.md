@@ -39,6 +39,17 @@ The cache directory needs:
 
 Origin and history are left empty. Nothing in the supplement is an invented etymology.
 
+## Flashcard enrichment
+
+`data/enrich.json` is the offline subset for words already in `data/vocab.json`.
+Rebuild it with `python build/build_enrich.py` (the full CC-CEDICT and Make Me a
+Hanzi files stay in `build/cache/`, which is not committed).
+
+- Card pinyin, part of speech, gloss, and example are used when the card already has them.
+- A missing part of speech or gloss is filled from **CC-CEDICT** (Creative Commons Attribution-ShareAlike 4.0).
+- Radical and components come from **Make Me a Hanzi** `dictionary.txt` (Arphic Public License / LGPL-3.0-or-later; derived data). https://github.com/skishore/makemeahanzi
+- Usage notes, and example sentences that were missing, are short generated lines with `"source": "generated"` (or `"exampleSource": "generated"`) for later review.
+
 ## Not filled from a dictionary example
 
 These five characters have a gloss and structure, and no CC-CEDICT compound of 2–4 characters to use as an example: 玖, 叁, 柒, 捌, 艘.

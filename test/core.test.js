@@ -584,6 +584,106 @@ test("study more grades add xp and leave the daily ring and streak complete", ()
   assert.equal(ctx.Daily.loadGame().xp, before.xp + 100);
 });
 
+test("pinyin tone colours come from marks or digits", () => {
+  const ctx = loadScripts(["js/cards.js"]);
+  const tone = ctx.Pinyin.toneOf;
+  assert.equal(tone("mā"), 1);
+  assert.equal(tone("ma1"), 1);
+  assert.equal(tone("qí"), 2);
+  assert.equal(tone("qi2"), 2);
+  assert.equal(tone("nǐ"), 3);
+  assert.equal(tone("ni3"), 3);
+  assert.equal(tone("mà"), 4);
+  assert.equal(tone("ma4"), 4);
+  assert.equal(tone("ma"), 0);
+  assert.equal(tone("ma5"), 0);
+  assert.equal(tone("lǜ"), 4);
+  assert.equal(tone("lv4"), 4);
+
+  const qi = ctx.Pinyin.toneHtml("qí");
+  assert.match(qi, /class="tone tone-2"/);
+  assert.match(qi, />qí</);
+  const hello = ctx.Pinyin.toneHtml("nǐ hǎo");
+  assert.match(hello, /tone-3/);
+  assert.equal((hello.match(/tone-3/g) || []).length, 2);
+  const neutral = ctx.Pinyin.toneHtml("Háizi");
+  assert.match(neutral, /tone-2/);
+  assert.match(neutral, /tone-0/);
+  const numbered = ctx.Pinyin.toneHtml("ma5");
+  assert.match(numbered, /class="tone tone-0"/);
+  assert.match(numbered, />ma</);
+  const both = ctx.Pinyin.toneHtml("zhōngguó");
+  assert.match(both, /tone-1/);
+  assert.match(both, /tone-2/);
+});
+
+test("enrichment lookup prefers the card, then the dictionary subset", () => {
+  const ctx = loadScripts(["js/cards.js"]);
+  const index = {
+    qi: {
+      pos: "noun",
+      usage: "其 is formal/written, like 他的/它的 in speech.",
+      source: "generated",
+      words: [{ hanzi: "其实", pinyin: "qí shí", gloss: "actually" }],
+      chars: [{ char: "其", radical: "八", components: "甘 + 一" }],
+      example: "应该被忽略。",
+      exampleEn: "ignored",
+    },
+  };
+  const card = {
+    id: "qi",
+    hanzi: "其",
+    pinyin: "qí",
+    pos: "pronoun",
+    gloss: "its; their; his; her",
+    example: "每个人都有其优点。",
+    examplePinyin: "Měi gè rén dōu yǒu qí yōudiǎn.",
+    exampleEn: "Everyone has their strengths.",
+    status: "learning",
+  };
+  assert.equal(ctx.Cards.enrichFor(card, index).usage, index.qi.usage);
+  assert.equal(ctx.Cards.enrichFor({ id: "missing" }, index), null);
+  assert.equal(ctx.Cards.posBadge("pronoun").emoji, "🔗");
+  assert.equal(ctx.Cards.posBadge("verb").emoji, "🏃");
+  assert.equal(ctx.Cards.posBadge("adjective").emoji, "🎨");
+  assert.equal(ctx.Cards.posBadge("noun").emoji, "🏷️");
+  assert.equal(ctx.Cards.posBadge(""), null);
+  assert.equal(ctx.Cards.posBadge("not-a-pos"), null);
+
+  const html = ctx.Cards.answerHtml(card, index.qi);
+  assert.equal((html.match(/data-audio-btn/g) || []).length, 1);
+  assert.match(html, />Listen</);
+  assert.match(html, /tone-2/);
+  assert.match(html, /🔗 pronoun/);
+  assert.match(html, /data-known-slot/);
+  assert.ok(html.indexOf("data-known-slot") < html.indexOf("flashcard-usage"));
+  assert.match(html, /💡 Usage/);
+  assert.match(html, /formal\/written/);
+  assert.match(html, /<mark class="flashcard-hit">其<\/mark>/);
+  assert.match(html, /data-audio-example/);
+  assert.match(html, /其实/);
+  assert.match(html, /radical 八/);
+  assert.match(html, /甘 \+ 一/);
+  assert.doesNotMatch(html, /应该被忽略/);
+  const front = ctx.Cards.frontHtml(card, true);
+  assert.equal((front.match(/data-audio-btn/g) || []).length, 0);
+  const hidden = ctx.Cards.answerHtml(
+    { id: "x", hanzi: "测", pinyin: "cè", gloss: "to test" },
+    { usage: "测 means to test.", source: "generated" }
+  );
+  assert.doesNotMatch(hidden, /flashcard-pos-badge/);
+
+  const enrich = JSON.parse(fs.readFileSync(path.join(root, "data/enrich.json"), "utf8"));
+  const qi = enrich.cards.qi;
+  assert.equal(qi.source, "generated");
+  assert.match(qi.usage, /formal\/written/);
+  assert.ok(qi.words.length >= 2 && qi.words.length <= 3);
+  assert.ok(qi.words.some((word) => word.hanzi.includes("其") && word.pinyin && word.gloss));
+  assert.equal(qi.chars[0].radical, "八");
+  assert.match(enrich.attribution.cedict, /CC-CEDICT/);
+  assert.match(enrich.attribution.hanzi, /Make Me a Hanzi/);
+});
+
 test("answer screen keeps Good and Mark as known", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));

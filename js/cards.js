@@ -107,6 +107,104 @@
       .join("");
   }
 
+  var TONE_MARK = {};
+  function addToneMarks(chars, tone) {
+    for (var i = 0; i < chars.length; i++) TONE_MARK[chars.charAt(i)] = tone;
+  }
+  addToneMarks("āēīōūǖĀĒĪŌŪǕ", 1);
+  addToneMarks("áéíóúǘÁÉÍÓÚǗ", 2);
+  addToneMarks("ǎěǐǒǔǚǍĚǏǑǓǙ", 3);
+  addToneMarks("àèìòùǜÀÈÌÒÙǛ", 4);
+
+  function baseLetter(ch) {
+    var text = String(ch || "");
+    if ("üǖǘǚǜÜǕǗǙǛ".indexOf(text) >= 0) return "ü";
+    var folded = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return folded || text.toLowerCase();
+  }
+
+  function matchInitial(plain) {
+    var two = plain.slice(0, 2);
+    if (two === "zh" || two === "ch" || two === "sh") return two;
+    var one = plain.charAt(0);
+    if ("bpmfdtnlgkhjqxrzcsyw".indexOf(one) >= 0) return one;
+    return "";
+  }
+
+  function hasVowel(plain) {
+    return /[aeiouü]/.test(plain);
+  }
+
+  function splitSyllables(token) {
+    var chars = Array.from(String(token || ""));
+    if (!chars.length) return [];
+    var plain = chars.map(baseLetter).join("");
+    if (!hasVowel(plain)) return [String(token)];
+    var parts = [];
+    var i = 0;
+    while (i < chars.length) {
+      var start = i;
+      i += matchInitial(plain.slice(i)).length;
+      while (i < chars.length) {
+        if (hasVowel(plain.slice(start, i))) {
+          var atNg = plain.charAt(i) === "g" && plain.charAt(i - 1) === "n";
+          var splitAt = atNg ? i + 1 : i;
+          var rest = plain.slice(splitAt);
+          if (rest && matchInitial(rest) && hasVowel(rest)) {
+            i = splitAt;
+            break;
+          }
+        }
+        i += 1;
+      }
+      if (i <= start) i = start + 1;
+      parts.push(chars.slice(start, i).join(""));
+    }
+    return parts;
+  }
+
+  function toneOfMarked(syllable) {
+    var chars = Array.from(String(syllable || ""));
+    var vowel = false;
+    for (var i = 0; i < chars.length; i++) {
+      if (TONE_MARK[chars[i]]) return TONE_MARK[chars[i]];
+      if ("aeiouü".indexOf(baseLetter(chars[i])) >= 0) vowel = true;
+    }
+    return vowel ? 0 : null;
+  }
+
+  function toneOf(value) {
+    var text = String(value == null ? "" : value).trim();
+    if (!text) return null;
+    var lower = text.toLowerCase().replace(/u:/g, "ü").replace(/v/g, "ü");
+    if (/^[a-zü]+[1-5]$/.test(lower)) {
+      var n = Number(lower.slice(-1));
+      return n === 5 ? 0 : n;
+    }
+    var formatted = formatPinyin(text);
+    var token = (formatted.split(/\s+/)[0] || "")
+      .replace(/^[^A-Za-z\u00C0-\u024F]+/, "")
+      .replace(/[^A-Za-z\u00C0-\u024F]+$/, "");
+    var syl = splitSyllables(token)[0] || token;
+    return toneOfMarked(syl);
+  }
+
+  function toneHtml(value) {
+    var formatted = formatPinyin(value);
+    return formatted.split(/(\s+)/).map(function (part) {
+      if (!part) return "";
+      if (/^\s+$/.test(part)) return escapeHtml(part);
+      var match = /^([^A-Za-z\u00C0-\u024F]*)([\s\S]*?)([^A-Za-z\u00C0-\u024F]*)$/.exec(part);
+      if (!match || !match[2]) return escapeHtml(part);
+      var body = splitSyllables(match[2]).map(function (syl) {
+        var tone = toneOfMarked(syl);
+        if (tone == null) return escapeHtml(syl);
+        return '<span class="tone tone-' + tone + '">' + escapeHtml(syl) + "</span>";
+      }).join("");
+      return escapeHtml(match[1]) + body + escapeHtml(match[3]);
+    }).join("");
+  }
+
   function foldPinyin(value) {
     var text = formatPinyin(value).replace(/u:/gi, "\u00fc").replace(/v/gi, "\u00fc");
     return text
@@ -164,6 +262,8 @@
     format: formatPinyin,
     fold: foldPinyin,
     matches: matchesQuery,
+    toneOf: toneOf,
+    toneHtml: toneHtml,
   };
 
   function $(id) {
@@ -531,33 +631,6 @@
   }
 
 
-  function isCjkChar(ch) {
-    if (!ch) return false;
-    var code = ch.codePointAt(0);
-    return (
-      (code >= 0x4e00 && code <= 0x9fff) ||
-      (code >= 0x3400 && code <= 0x4dbf) ||
-      (code >= 0xf900 && code <= 0xfaff)
-    );
-  }
-
-  function cjkCharsFromHanzi(hanzi) {
-    var out = [];
-    var chars = Array.from(String(hanzi || ''));
-    for (var i = 0; i < chars.length; i++) {
-      if (isCjkChar(chars[i])) out.push(chars[i]);
-    }
-    return out;
-  }
-
-  function getCharacterEntry(ch) {
-    if (global.App && typeof global.App.getCharacter === 'function') {
-      return global.App.getCharacter(ch);
-    }
-    if (global.App && global.App.characters) return global.App.characters[ch] || null;
-    return null;
-  }
-
   function ensureCharactersLoaded(thenFn) {
     if (global.App && typeof global.App.ensureCharacters === 'function') {
       global.App.ensureCharacters().then(function () {
@@ -566,86 +639,6 @@
       return;
     }
     if (typeof thenFn === 'function') thenFn();
-  }
-
-  function flashcardCharPanelHtml(ch) {
-    var entry = getCharacterEntry(ch);
-    if (!entry) {
-      return (
-        '<p class="flashcard-origin-empty">Origin not available yet for ' +
-        escapeHtml(ch) +
-        '.</p>'
-      );
-    }
-    var comp = entry.composition || {};
-    var parts = [];
-    if (entry.pinyin || entry.meaning) {
-      parts.push(
-        '<p class="flashcard-origin-meta">' +
-          escapeHtml([formatPinyin(entry.pinyin || ''), entry.meaning].filter(Boolean).join(' · ')) +
-          '</p>'
-      );
-    }
-    if (comp.type) {
-      parts.push('<p class="flashcard-origin-type">' + escapeHtml(comp.type) + '</p>');
-    }
-    if (comp.formula) {
-      parts.push('<p class="flashcard-origin-formula">' + escapeHtml(comp.formula) + '</p>');
-    }
-    if (entry.origin) {
-      parts.push(
-        '<div class="flashcard-origin-block"><h4>Origin</h4><p>' +
-          escapeHtml(entry.origin) +
-          '</p></div>'
-      );
-    }
-    if (entry.history) {
-      parts.push(
-        '<div class="flashcard-origin-block"><h4>History</h4><p>' +
-          escapeHtml(entry.history) +
-          '</p></div>'
-      );
-    }
-    return parts.join('') || (
-      '<p class="flashcard-origin-empty">Origin not available yet for ' +
-      escapeHtml(ch) +
-      '.</p>'
-    );
-  }
-
-  function flashcardOriginsHtml(card) {
-    var chars = cjkCharsFromHanzi(card && card.hanzi);
-    if (!chars.length) return '';
-    var rows = [];
-    for (var i = 0; i < chars.length; i++) {
-      var ch = chars[i];
-      var entry = getCharacterEntry(ch);
-      var meta = '';
-      if (entry) {
-        meta = [formatPinyin(entry.pinyin || ''), entry.meaning].filter(Boolean).join(' · ');
-      }
-      rows.push(
-        '<div class="flashcard-char-item">' +
-          '<button type="button" class="flashcard-char-row" data-origin-toggle data-char="' +
-          escapeHtml(ch) +
-          '" aria-haspopup="dialog">' +
-          '<span class="flashcard-char-glyph">' +
-          escapeHtml(ch) +
-          '</span>' +
-          '<span class="flashcard-char-meta">' +
-          escapeHtml(meta || 'Origin & history') +
-          '</span>' +
-          '<span class="flashcard-char-caret" aria-hidden="true">⤢</span>' +
-          '</button>' +
-        '</div>'
-      );
-    }
-    return (
-      '<div class="flashcard-origins">' +
-      '<div class="flashcard-origins-label">Characters</div>' +
-      rows.join('') +
-      '</div>'
-    );
   }
 
   function wireOriginToggles(root) {
@@ -697,53 +690,20 @@
     setVisible(els.flashcard, true);
     setVisible(els.reveal, !session.flipped);
 
+    parkMarkKnown();
+
     if (els.front) {
-      els.front.innerHTML =
-        '<div class="flashcard-hanzi">' + escapeHtml(card.hanzi || '') + '</div>' +
-        audioButtonHtml(card) +
-        (session.flipped
-          ? ''
-          : '<div class="flashcard-hint">tap to reveal</div>');
+      els.front.innerHTML = frontHtml(card, !!session.flipped);
       setVisible(els.front, true);
-      wireAudioButton(els.front, card);
+      wireAudioButtons(els.front, card);
     }
 
     if (els.back) {
       if (session.flipped) {
-        var parts = [];
-        if (card.pinyin) parts.push('<div class="flashcard-pinyin">' + escapeHtml(formatPinyin(card.pinyin)) + '</div>');
-        if (card.pos) parts.push('<div class="flashcard-pos">' + escapeHtml(card.pos) + '</div>');
-        if (card.gloss) parts.push('<div class="flashcard-gloss">' + escapeHtml(card.gloss) + '</div>');
-        parts.push(audioButtonHtml(card));
-        parts.push(flashcardOriginsHtml(card));
-        if (card.example || card.exampleEn) {
-          parts.push(
-            '<div class="flashcard-example">' +
-              (card.example ? '<div>' + escapeHtml(card.example) + '</div>' : '') +
-              (card.exampleEn ? '<div class="flashcard-example-en">' + escapeHtml(card.exampleEn) + '</div>' : '') +
-            '</div>'
-          );
-        }
-        els.back.innerHTML = parts.join('');
+        els.back.innerHTML = answerHtml(card);
         setVisible(els.back, true);
-        wireAudioButton(els.back, card);
+        wireAudioButtons(els.back, card);
         wireOriginToggles(els.back);
-        ensureCharactersLoaded(function () {
-          if (!session.flipped || currentCard() !== card) return;
-          var panelRoot = els.back;
-          if (!panelRoot) return;
-          panelRoot.querySelectorAll('.flashcard-char-item').forEach(function (item) {
-            var btn = item.querySelector('[data-origin-toggle]');
-            if (!btn) return;
-            var ch = btn.getAttribute('data-char') || '';
-            var entry = getCharacterEntry(ch);
-            var meta = entry
-              ? [formatPinyin(entry.pinyin || ''), entry.meaning].filter(Boolean).join(' · ')
-              : 'Origin & history';
-            var metaEl = btn.querySelector('.flashcard-char-meta');
-            if (metaEl) metaEl.textContent = meta;
-          });
-        });
       } else {
         els.back.innerHTML = '';
         setVisible(els.back, false);
@@ -767,28 +727,270 @@
       .replace(/"/g, '&quot;');
   }
 
+  var POS_EMOJI = {
+    noun: "🏷️",
+    "proper noun": "🏷️",
+    "noun phrase": "🏷️",
+    verb: "🏃",
+    "verb phrase": "🏃",
+    "modal verb": "🏃",
+    "auxiliary verb": "🏃",
+    adjective: "🎨",
+    superlative: "🎨",
+    adverb: "✨",
+    "time adverb": "✨",
+    "adverbial phrase": "✨",
+    pronoun: "🔗",
+    "possessive pronoun": "🔗",
+    particle: "🔗",
+    "possessive particle": "🔗",
+    "measure word": "📏",
+    classifier: "📏",
+    measure: "📏",
+    numeral: "🔢",
+    conjunction: "🔀",
+    preposition: "📍",
+    interjection: "💬",
+    idiom: "📜",
+    phrase: "💬",
+    expression: "💬",
+    slang: "💬",
+    onomatopoeia: "💥",
+    prefix: "🧩",
+  };
+
+  function posBadge(pos) {
+    var text = String(pos || "").trim().toLowerCase();
+    if (!text) return null;
+    if (POS_EMOJI[text]) return { emoji: POS_EMOJI[text], label: text };
+    var parts = text.split(/[\/,+]/);
+    for (var i = 0; i < parts.length; i++) {
+      var bit = parts[i].trim();
+      if (POS_EMOJI[bit]) return { emoji: POS_EMOJI[bit], label: text };
+    }
+    return null;
+  }
+
+  function enrichFor(card, index) {
+    var table = index;
+    if (!table) {
+      var enrich = global.App && global.App.enrich;
+      table = enrich && enrich.cards ? enrich.cards : enrich;
+    }
+    if (!card || !table || typeof table !== "object") return null;
+    if (card.id && table[card.id]) return table[card.id];
+    return null;
+  }
+
+  function cardExtras(card, entry) {
+    var extra = entry === undefined ? enrichFor(card) : entry;
+    extra = extra || {};
+    return {
+      pos: String((card && card.pos) || extra.pos || "").trim(),
+      gloss: String((card && card.gloss) || extra.definition || "").trim(),
+      example: String((card && card.example) || extra.example || "").trim(),
+      examplePinyin: String((card && card.examplePinyin) || extra.examplePinyin || "").trim(),
+      exampleEn: String((card && card.exampleEn) || extra.exampleEn || "").trim(),
+      usage: String(extra.usage || "").trim(),
+      words: Array.isArray(extra.words) ? extra.words : [],
+      chars: Array.isArray(extra.chars) ? extra.chars : [],
+    };
+  }
+
+  function highlightHanzi(sentence, hanzi) {
+    var text = String(sentence || "");
+    var target = String(hanzi || "");
+    if (!text) return "";
+    if (!target) return escapeHtml(text);
+    var html = "";
+    var i = 0;
+    while (i < text.length) {
+      if (text.substr(i, target.length) === target) {
+        html += '<mark class="flashcard-hit">' + escapeHtml(target) + "</mark>";
+        i += target.length;
+        continue;
+      }
+      html += escapeHtml(text.charAt(i));
+      i += 1;
+    }
+    return html;
+  }
+
   function audioButtonHtml(card) {
-    var label = card && card.audio ? 'Play audio' : 'Play pronunciation';
+    var label = "Listen";
     return (
       '<button type="button" class="btn-audio btn-audio-card" data-audio-btn aria-label="' +
       label +
       '" title="' +
       label +
       '">' +
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18 6a8 8 0 010 12"/></svg>' +
+      '<span aria-hidden="true">🔊</span>' +
       '<span>Listen</span></button>'
     );
   }
 
-  function wireAudioButton(root, card) {
+  function exampleListenHtml(sentence, pinyin) {
+    if (!sentence) return "";
+    return (
+      '<button type="button" class="btn-audio btn-audio-example" data-audio-example data-speak="' +
+      escapeHtml(sentence) +
+      '" data-pinyin="' +
+      escapeHtml(pinyin || "") +
+      '" aria-label="Listen to example" title="Listen to example">🔊</button>'
+    );
+  }
+
+  function wordsHtml(words) {
+    if (!words || !words.length) return "";
+    var chips = [];
+    for (var i = 0; i < words.length && i < 3; i++) {
+      var word = words[i] || {};
+      if (!word.hanzi) continue;
+      chips.push(
+        "<li><b>" + escapeHtml(word.hanzi) + "</b> " +
+        (word.pinyin ? toneHtml(word.pinyin) + " " : "") +
+        '<span class="chip-gloss">' + escapeHtml(word.gloss || "") + "</span></li>"
+      );
+    }
+    if (!chips.length) return "";
+    return (
+      '<section class="flashcard-block">' +
+      '<h3 class="flashcard-label">🔗 Words</h3>' +
+      '<ul class="flashcard-chips">' + chips.join("") + "</ul></section>"
+    );
+  }
+
+  function componentsHtml(chars) {
+    if (!chars || !chars.length) return "";
+    var bits = [];
+    for (var i = 0; i < chars.length; i++) {
+      var row = chars[i] || {};
+      if (!row.char) continue;
+      var piece =
+        '<button type="button" class="flashcard-char-link" data-origin-toggle data-char="' +
+        escapeHtml(row.char) + '">' + escapeHtml(row.char) + "</button>";
+      if (row.radical) piece += " radical " + escapeHtml(row.radical);
+      if (row.components) piece += " · " + escapeHtml(row.components);
+      bits.push("<span class=\"flashcard-component\">" + piece + "</span>");
+    }
+    if (!bits.length) return "";
+    var line = bits.join('<span class="flashcard-component-sep"> · </span>');
+    if (chars.length > 2) {
+      return (
+        '<details class="flashcard-block flashcard-fold">' +
+        '<summary class="flashcard-label">🧩 Components</summary>' +
+        '<p class="flashcard-components">' + line + "</p></details>"
+      );
+    }
+    return (
+      '<section class="flashcard-block">' +
+      '<h3 class="flashcard-label">🧩 Components</h3>' +
+      '<p class="flashcard-components">' + line + "</p></section>"
+    );
+  }
+
+  function exampleHtml(card, extra) {
+    if (!extra.example && !extra.exampleEn) return "";
+    var zh = extra.example
+      ? '<p class="flashcard-example-zh"><span class="flashcard-example-text">' +
+        highlightHanzi(extra.example, card.hanzi) + "</span>" +
+        exampleListenHtml(extra.example, extra.examplePinyin) + "</p>"
+      : "";
+    var py = extra.examplePinyin
+      ? '<p class="flashcard-example-py">' + toneHtml(extra.examplePinyin) + "</p>"
+      : "";
+    var en = extra.exampleEn
+      ? '<p class="flashcard-example-en">' + escapeHtml(extra.exampleEn) + "</p>"
+      : "";
+    var body = zh + py + en;
+    if (String(extra.example || "").length > 28) {
+      return (
+        '<details class="flashcard-block flashcard-fold">' +
+        '<summary class="flashcard-label">📝 Example</summary>' +
+        body + "</details>"
+      );
+    }
+    return (
+      '<section class="flashcard-block flashcard-example">' +
+      '<h3 class="flashcard-label">📝 Example</h3>' +
+      body + "</section>"
+    );
+  }
+
+  var TONE_LEGEND_TITLE = "Tone colours: 1 red, 2 orange, 3 green, 4 blue, neutral grey";
+
+  function answerHtml(card, entry) {
+    card = card || {};
+    var extra = cardExtras(card, entry);
+    var badge = posBadge(extra.pos);
+    var html = '<div class="flashcard-head">';
+    html +=
+      '<div class="flashcard-pinyin-row">' +
+      '<div class="flashcard-pinyin" title="' + TONE_LEGEND_TITLE + '">' +
+      (card.pinyin ? toneHtml(card.pinyin) : "") +
+      "</div>" +
+      audioButtonHtml(card) +
+      '<details class="tone-legend"><summary aria-label="' + TONE_LEGEND_TITLE + '" title="' +
+      TONE_LEGEND_TITLE + '">ⓘ</summary>' +
+      '<p class="tone-legend-pop"><span class="tone tone-1">ā 1</span> <span class="tone tone-2">á 2</span> <span class="tone tone-3">ǎ 3</span> <span class="tone tone-4">à 4</span> <span class="tone tone-0">a neutral</span></p>' +
+      "</details></div>";
+    if (badge) {
+      html +=
+        '<div class="flashcard-pos"><span class="flashcard-pos-badge">' +
+        badge.emoji + " " + escapeHtml(badge.label) +
+        "</span></div>";
+    }
+    if (extra.gloss) html += '<div class="flashcard-gloss">' + escapeHtml(extra.gloss) + "</div>";
+    html += '<div class="flashcard-known-slot" data-known-slot></div></div>';
+    html += '<div class="flashcard-body">';
+    if (extra.usage) {
+      html +=
+        '<p class="flashcard-usage"><span class="flashcard-label">💡 Usage</span> ' +
+        escapeHtml(extra.usage) + "</p>";
+    }
+    html += exampleHtml(card, extra);
+    html += wordsHtml(extra.words);
+    html += componentsHtml(extra.chars);
+    html += '<p class="flashcard-attrib">CC-CEDICT (CC BY-SA) · Make Me a Hanzi (Arphic/LGPL)</p>';
+    html += "</div>";
+    return html;
+  }
+
+  function frontHtml(card, flipped) {
+    return (
+      '<div class="flashcard-hanzi">' + escapeHtml((card && card.hanzi) || "") + "</div>" +
+      (flipped ? "" : audioButtonHtml(card) + '<div class="flashcard-hint">tap to reveal</div>')
+    );
+  }
+
+  function wireAudioButtons(root, card) {
     if (!root) return;
-    var btn = root.querySelector('[data-audio-btn]');
-    if (!btn) return;
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      playCardAudio(card);
-    });
+    var wordButtons = root.querySelectorAll("[data-audio-btn]");
+    for (var i = 0; i < wordButtons.length; i++) {
+      wordButtons[i].addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        playCardAudio(card);
+      });
+    }
+    var exampleButtons = root.querySelectorAll("[data-audio-example]");
+    for (var j = 0; j < exampleButtons.length; j++) {
+      exampleButtons[j].addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var btn = e.currentTarget;
+        playCardAudio({
+          hanzi: btn.getAttribute("data-speak") || "",
+          pinyin: btn.getAttribute("data-pinyin") || "",
+          audio: "",
+        });
+      });
+    }
+  }
+
+  function parkMarkKnown() {
+    if (!els.markKnown || !els.actions) return;
+    if (els.markKnown.parentElement !== els.actions) els.actions.appendChild(els.markKnown);
   }
 
   function playCardAudio(card) {
@@ -925,6 +1127,14 @@
     var btn = els.markKnown || $('btn-mark-known');
     if (!btn) return;
     var show = !!(session.flipped && card && card.status !== 'known');
+    if (show) {
+      var slot = els.back && els.back.querySelector('[data-known-slot]');
+      if (slot && btn.parentElement !== slot) slot.appendChild(btn);
+      btn.classList.add('is-in-card');
+    } else {
+      parkMarkKnown();
+      btn.classList.remove('is-in-card');
+    }
     setVisible(btn, show);
   }
 
@@ -1312,12 +1522,11 @@
     }
     if (els.flashcard) {
       els.flashcard.addEventListener('click', function (e) {
-        if (e.target.closest('[data-audio-btn]')) return;
-        if (e.target.closest('[data-origin-toggle], .flashcard-char-panel, .flashcard-origins')) return;
+        if (e.target.closest('[data-audio-btn], [data-audio-example], [data-mark-known], [data-origin-toggle], details, summary, .tone-legend, .flashcard-char-panel, .flashcard-origins')) return;
         if (!session.flipped) flip();
       });
       els.flashcard.addEventListener('keydown', function (e) {
-        if (e.target.closest('[data-audio-btn]')) return;
+        if (e.target.closest('[data-audio-btn], [data-audio-example], [data-mark-known], details, summary')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (!session.flipped) flip();
@@ -1380,6 +1589,10 @@
     continueAfterAdvance: continueAfterAdvance,
     widenMessage: widenMessage,
     EXTRA_ROUND: EXTRA_ROUND,
+    answerHtml: answerHtml,
+    frontHtml: frontHtml,
+    enrichFor: enrichFor,
+    posBadge: posBadge,
   };
   global.Cards.session = session;
   global.Cards.renderCard = renderCard;

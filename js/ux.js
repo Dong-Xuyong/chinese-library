@@ -763,7 +763,7 @@
     if (event.pointerType === "mouse" && event.button !== 0) return;
     var card = event.currentTarget;
     if (!card) return;
-    if (event.target.closest("input, select, textarea, .flashcard-origins, [data-origin-toggle], [data-mark-known]")) return;
+    if (event.target.closest("input, select, textarea, .flashcard-origins, [data-origin-toggle], [data-mark-known], [data-audio-btn], [data-audio-example], details, summary, .tone-legend")) return;
     pointer = {
       id: event.pointerId,
       x: event.clientX,

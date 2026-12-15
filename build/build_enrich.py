@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Build data/enrich.json for the vocabulary already in data/vocab.json.
+
+Uses fields on each card first (part of speech, gloss, example). Fills a
+missing part of speech or gloss from CC-CEDICT, and radical/components from
+Make Me a Hanzi dictionary.txt. Usage notes, and example sentences that the
+card does not already have, are short generated lines marked source
+"generated" so they can be reviewed.
+
+The full dictionaries stay in build/cache/ (gitignored). Only the vocabulary
+subset is written to data/enrich.json.
+
+    python build/build_enrich.py
+    python build/build_enrich.py --cache /path/to/sources
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from build_common3500 import (  # noqa: E402
+    VULGAR_RE,
+    is_han,
+    load_cedict,
+    load_makemeahanzi,
+    parse_ids,
+    short_gloss,
+    syllable_to_tone,
+)
+
+CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
+HANZI_URL = "https://raw.githubusercontent.com/skishore/makemeahanzi/master/dictionary.txt"
+
+ATTRIBUTION = {
+    "cedict": "CC-CEDICT (CC BY-SA 4.0). https://www.mdbg.net/chinese/dictionary?page=cc-cedict",
+    "hanzi": "Make Me a Hanzi dictionary.txt (Arphic Public License / LGPL). https://github.com/skishore/makemeahanzi",
+}
+
+# Accurate notes for characters whose register is easy to get wrong.
+# Everything else is a short gloss line, still marked generated.
+CURATED_USAGE = {
+    "其": "其 is formal/written, like 他的/它的 in speech.",
+    "的": "的 links a modifier to a noun. In speech it is the usual possessive.",
+    "了": "了 marks a completed action or a change. It is not the verb “to finish”.",
+    "着": "着 (zhe) shows an action in progress or a continuing state.",
+    "过": "过 after a verb means the experience has happened at least once.",
+    "吗": "吗 turns a statement into a yes-no question.",
+    "呢": "呢 softens a question or keeps the same question for a new topic.",
+    "吧": "吧 softens a suggestion or assumption.",
+    "被": "被 marks the passive. Spoken Chinese often uses 让 or 叫 instead.",
+    "把": "把 brings the object before the verb when the verb handles that object.",
+    "而": "而 is a written link between clauses, like “and” or “but”.",
+    "之": "之 is the classical possessive, like 的 in modern speech.",
+    "所": "所 before a verb makes a noun phrase, mostly in writing.",
+    "亦": "亦 is a literary “also”. Speech uses 也.",
+    "皆": "皆 means “all” in writing. Speech uses 都.",
+    "此": "此 is a written “this”. Speech uses 这.",
+    "该": "该 can mean “should”, or “the aforementioned” in formal writing.",
+    "本": "本 as a determiner is formal for “this”, as in 本人 or 本地.",
+    "即": "即 means “namely” or “at once”, mostly in writing.",
+    "或": "或 means “or” or “perhaps”. 或者 is the spoken form.",
+    "及": "及 means “and” when joining nouns in writing.",
+    "与": "与 means “and” or “with” in writing. Speech uses 和.",
+    "于": "于 is a formal “in / at / to”, like 在.",
+    "为": "为 is a formal “for” or “as”. Speech often uses 给 or 是.",
+    "以": "以 means “by means of” or “in order to”, mostly in writing.",
+    "不": "不 negates actions and states in the present or future.",
+    "没": "没 negates 有, or says an action has not happened.",
+    "很": "很 before an adjective is the normal degree word, not always “very”.",
+    "是": "是 equates two noun phrases. Adjectives usually do not need 是.",
+    "有": "有 means “to have” or “there is”.",
+    "在": "在 marks location or an action in progress.",
+    "会": "会 means “can” (a learned skill) or “will” (a prediction).",
+    "能": "能 means “can” when the situation allows it.",
+    "要": "要 means “want”, “need”, or a future plan.",
+    "得": "得 after a verb introduces a complement describing the result.",
+    "地": "地 (de) follows a modifier of a verb. 的 follows a modifier of a noun.",
+    "个": "个 is the general measure word when you are not sure of a special one.",
+    "们": "们 marks a plural pronoun or a group of people, not things.",
+    "这": "这 is the spoken “this”.",
+    "那": "那 is the spoken “that”.",
+    "哪": "哪 asks “which” or “where”.",
+    "什么": "什么 asks “what”. It stays before the noun: 什么人.",
+    "怎么": "怎么 asks “how” or shows surprise.",
+    "为什么": "为什么 asks “why”. The reason usually follows 因为.",
+    "因为": "因为 gives a reason. The result often follows 所以.",
+    "所以": "所以 introduces the result of a reason.",
+    "但是": "但是 contrasts two clauses. 可是 is a bit more spoken.",
+    "还是": "还是 offers a choice in a question: A 还是 B.",
+    "或者": "或者 offers a choice in a statement, not in a question.",
+    "已经": "已经 means the action is already done. 了 often follows the verb.",
+    "正在": "正在 stresses that an action is in progress right now.",
+    "自己": "自己 means “oneself” and refers back to the subject.",
+    "什么时候": "什么时候 asks “when”. Time words can also stand alone as the topic.",
+}
+
+
+def download(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "chinese-library-build/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as response:
+        data = response.read()
+    if url.endswith(".gz"):
+        data = gzip.decompress(data)
+    dest.write_bytes(data)
+
+
+def ensure_sources(cache: Path) -> tuple[Path, Path]:
+    cedict = cache / "cedict.txt"
+    hanzi = cache / "dictionary.txt"
+    if not cedict.is_file():
+        print(f"Downloading CC-CEDICT to {cedict}", file=sys.stderr)
+        download(CEDICT_URL, cedict)
+    if not hanzi.is_file():
+        print(f"Downloading Make Me a Hanzi dictionary.txt to {hanzi}", file=sys.stderr)
+        download(HANZI_URL, hanzi)
+    return cedict, hanzi
+
+
+def tone_phrase(numbered: str) -> str:
+    parts = [syllable_to_tone(part) for part in (numbered or "").split() if part.strip()]
+    return " ".join(part for part in parts if part)
+
+
+def first_gloss(text: str, limit: int = 42) -> str:
+    gloss = short_gloss(text or "", max(limit, 48)) or (text or "").split(";")[0].split("/")[0].strip()
+    gloss = gloss.strip(" .")
+    if len(gloss) > limit:
+        gloss = gloss[: limit - 1].rstrip() + "…"
+    return gloss
+
+
+def infer_pos(gloss: str) -> str:
+    raw = (gloss or "").strip()
+    low = raw.lower()
+    if not low:
+        return ""
+    if "(particle)" in low or low.startswith("particle"):
+        return "particle"
+    if low.startswith("classifier") or "(classifier" in low:
+        return "classifier"
+    if low.startswith("pronoun") or "(pronoun" in low:
+        return "pronoun"
+    if low.startswith("adverb") or "(adverb" in low:
+        return "adverb"
+    if low.startswith("conjunction") or "(conjunction" in low:
+        return "conjunction"
+    if low.startswith("preposition") or "(preposition" in low:
+        return "preposition"
+    if low.startswith("interjection") or "(interjection" in low:
+        return "interjection"
+    if low.startswith("numeral") or low.startswith("number ") or "(numeral" in low:
+        return "numeral"
+    if low.startswith("adjective") or "(adj" in low:
+        return "adjective"
+    if low.startswith("to ") or "(verb" in low:
+        return "verb"
+    if low.startswith("surname"):
+        return "noun"
+    return ""
+
+
+def gloss_bad(gloss: str) -> bool:
+    if not gloss or VULGAR_RE.search(gloss):
+        return True
+    low = gloss.lower()
+    if "variant of" in low or low.strip().startswith("see "):
+        return True
+    if "old variant" in low:
+        return True
+    return False
+
+
+def cedict_index(singles, compounds):
+    """Map simplified hanzi to a list of (pinyin, raw gloss) entries."""
+    by_word: dict[str, list[tuple[str, str]]] = {}
+    for ch, entries in singles.items():
+        for numbered, gloss in entries:
+            by_word.setdefault(ch, []).append((numbered, gloss))
+    for entries in compounds.values():
+        for word, numbered, gloss in entries:
+            by_word.setdefault(word, []).append((numbered, gloss))
+    return by_word
+
+
+def lookup_cedict(hanzi: str, by_word: dict[str, list[tuple[str, str]]]) -> tuple[str, str]:
+    entries = by_word.get(hanzi) or []
+    usable = [(py, gloss) for py, gloss in entries if not gloss_bad(short_gloss(gloss, 80) or gloss)]
+    pool = usable or entries
+    if not pool:
+        return "", ""
+    numbered, gloss = pool[0]
+    return tone_phrase(numbered), gloss
+
+
+def related_words(
+    hanzi: str,
+    compounds: dict[str, list[tuple[str, str, str]]],
+    vocab_words: set[str],
+    char_freq: dict[str, int],
+    limit: int = 3,
+) -> list[dict[str, str]]:
+    chars = [ch for ch in hanzi if is_han(ch)]
+    if not chars:
+        return []
+    seen: set[str] = set()
+    ranked: list[tuple[float, str, str, str]] = []
+    for ch in chars:
+        for word, numbered, gloss in compounds.get(ch, []):
+            if word == hanzi or word in seen:
+                continue
+            if not (2 <= len(word) <= 4):
+                continue
+            if any(not is_han(c) for c in word):
+                continue
+            english = short_gloss(gloss, 36)
+            if not english or gloss_bad(gloss) or gloss_bad(english):
+                continue
+            if "surname" in gloss.lower() and "surname" not in (english or "").lower():
+                pass
+            if english.lower().startswith("surname"):
+                continue
+            seen.add(word)
+            score = {2: 0, 3: 14, 4: 28}.get(len(word), 40)
+            if word not in vocab_words:
+                score += 60
+            if hanzi in word and len(hanzi) > 1:
+                score -= 25
+            rarest = min(char_freq.get(c, 0) for c in word)
+            score += max(0, 50 - min(rarest, 50))
+            score += min(len(english), 30) / 30
+            ranked.append((score, word, numbered, english))
+    ranked.sort(key=lambda item: (item[0], item[1]))
+    out = []
+    for _score, word, numbered, english in ranked[:limit]:
+        out.append({
+            "hanzi": word,
+            "pinyin": tone_phrase(numbered),
+            "gloss": english,
+        })
+    return out
+
+
+def structure_for(ch: str, mmh: dict | None) -> dict[str, str] | None:
+    if not mmh:
+        return None
+    radical = str(mmh.get("radical") or "")
+    if radical in {"", "？", "?"}:
+        radical = ""
+    decomposition = str(mmh.get("decomposition") or "")
+    parts = parse_ids(decomposition) if decomposition and not decomposition.startswith("？") else []
+    components = []
+    for part in parts:
+        if part in {ch, radical, "？"}:
+            continue
+        if part not in components:
+            components.append(part)
+    if not components:
+        for part in parts:
+            if part not in {ch, "？"} and part not in components:
+                components.append(part)
+    if not radical and not components:
+        return None
+    row = {"char": ch, "source": "makemeahanzi"}
+    if radical:
+        row["radical"] = radical
+    if components:
+        row["components"] = " + ".join(components[:6])
+    return row
+
+
+def usage_for(hanzi: str, gloss: str, pos: str, words: list[dict[str, str]]) -> str:
+    if hanzi in CURATED_USAGE:
+        return CURATED_USAGE[hanzi]
+    meaning = first_gloss(gloss, 40)
+    names = [word["hanzi"] for word in words[:2]]
+    if len(hanzi) == 1 and len(names) >= 2 and meaning:
+        return f"{hanzi} means {meaning}. It shows up in words like {names[0]} and {names[1]}."
+    if meaning and pos:
+        return f"{hanzi} is a {pos} meaning {meaning}."
+    if meaning:
+        return f"{hanzi} means {meaning}."
+    if pos:
+        return f"{hanzi} is a {pos}."
+    return ""
+
+
+def generated_example(card: dict) -> dict[str, str] | None:
+    example = (card.get("example") or "").strip()
+    if example:
+        return None
+    hanzi = card.get("hanzi") or ""
+    if not hanzi:
+        return None
+    pinyin = (card.get("pinyin") or "").strip()
+    gloss = first_gloss(card.get("gloss") or "", 48) or "this word"
+    row = {
+        "example": f"我在学{hanzi}。",
+        "exampleEn": f"I am learning “{gloss}”.",
+        "exampleSource": "generated",
+    }
+    if pinyin:
+        row["examplePinyin"] = f"Wǒ zài xué {pinyin}."
+    return row
+
+
+def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
+    cedict_path, hanzi_path = ensure_sources(cache)
+    singles, compounds = load_cedict(cedict_path)
+    by_word = cedict_index(singles, compounds)
+    mmh = load_makemeahanzi(hanzi_path)
+    vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
+    cards = vocab.get("cards") or []
+    vocab_words = {card.get("hanzi") or "" for card in cards}
+    char_freq: dict[str, int] = {}
+    for card in cards:
+        for ch in set(card.get("hanzi") or ""):
+            if is_han(ch):
+                char_freq[ch] = char_freq.get(ch, 0) + 1
+
+    out_cards: dict[str, dict] = {}
+    stats = {
+        "cards": 0,
+        "usage": 0,
+        "words": 0,
+        "radicals": 0,
+        "posFilled": 0,
+        "examples": 0,
+    }
+    for card in cards:
+        card_id = card.get("id") or ""
+        hanzi = card.get("hanzi") or ""
+        if not card_id or not hanzi or card_id in out_cards:
+            continue
+        stats["cards"] += 1
+        cedict_py, cedict_raw = lookup_cedict(hanzi, by_word)
+        cedict_gloss = first_gloss(cedict_raw, 80) if cedict_raw else ""
+        pos = (card.get("pos") or "").strip()
+        entry: dict = {}
+        if not pos:
+            inferred = infer_pos(cedict_raw or card.get("gloss") or "")
+            if inferred:
+                entry["pos"] = inferred
+                entry["posSource"] = "cedict"
+                stats["posFilled"] += 1
+                pos = inferred
+        gloss = (card.get("gloss") or "").strip() or cedict_gloss
+        if not (card.get("gloss") or "").strip() and cedict_gloss:
+            entry["definition"] = cedict_gloss
+            entry["definitionSource"] = "cedict"
+        words = related_words(hanzi, compounds, vocab_words, char_freq)
+        if words:
+            entry["words"] = words
+            stats["words"] += 1
+        chars = []
+        for ch in hanzi:
+            if not is_han(ch):
+                continue
+            row = structure_for(ch, mmh.get(ch))
+            if row:
+                chars.append(row)
+        if chars:
+            entry["chars"] = chars
+            if any(row.get("radical") for row in chars):
+                stats["radicals"] += 1
+        note = usage_for(hanzi, gloss, pos, words)
+        if note:
+            entry["usage"] = note
+            entry["source"] = "generated"
+            stats["usage"] += 1
+        example = generated_example(card)
+        if example:
+            entry.update(example)
+            stats["examples"] += 1
+        if cedict_py and not (card.get("pinyin") or "").strip():
+            entry["pinyin"] = cedict_py
+        if entry:
+            out_cards[card_id] = entry
+
+    payload = {
+        "attribution": ATTRIBUTION,
+        "cards": out_cards,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(stats, ensure_ascii=False))
+    qi = out_cards.get("qi")
+    if qi:
+        print("qi usage:", qi.get("usage"))
+        print("qi words:", json.dumps(qi.get("words"), ensure_ascii=False))
+        print("qi chars:", json.dumps(qi.get("chars"), ensure_ascii=False))
+    return payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build data/enrich.json for this app's vocabulary.")
+    parser.add_argument("--cache", type=Path, default=REPO_ROOT / "build" / "cache")
+    parser.add_argument("--vocab", type=Path, default=REPO_ROOT / "data" / "vocab.json")
+    parser.add_argument("--out", type=Path, default=REPO_ROOT / "data" / "enrich.json")
+    args = parser.parse_args()
+    build(args.cache, args.vocab, args.out)
+
+
+if __name__ == "__main__":
+    main()

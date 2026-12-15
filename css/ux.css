@@ -328,7 +328,7 @@ html.practice-focus .study-session {
   max-width: 720px;
   min-height: 0;
   margin-inline: auto;
-  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   overflow: hidden;
 }
 
@@ -371,6 +371,11 @@ html.practice-focus .flashcard-front,
 html.practice-focus .flashcard-back {
   min-height: 0;
   justify-content: center;
+}
+
+html.practice-focus .flashcard.is-flipped .flashcard-front,
+html.practice-focus .flashcard.is-flipped .flashcard-back {
+  justify-content: flex-start;
 }
 
 html.practice-focus .flashcard:not(.is-flipped) .flashcard-front {
