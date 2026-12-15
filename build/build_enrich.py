@@ -3,9 +3,10 @@
 
 Uses fields on each card first (part of speech, gloss, example). Fills a
 missing part of speech or gloss from CC-CEDICT, and radical/components from
-Make Me a Hanzi dictionary.txt. Usage notes, and example sentences that the
-card does not already have, are short generated lines marked source
-"generated" so they can be reviewed.
+Make Me a Hanzi dictionary.txt. Related words come from the HSK 1–6 lists.
+Usage notes and example sentences are the hand-checked ones in
+build/study_notes_data.py, marked source "generated" so they can be reviewed.
+Cards without one of those notes get no usage line and no example.
 
 The full dictionaries stay in build/cache/ (gitignored). Only the vocabulary
 subset is written to data/enrich.json.
@@ -19,6 +20,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -35,6 +37,18 @@ from build_common3500 import (  # noqa: E402
     short_gloss,
     syllable_to_tone,
 )
+from hsk_words import (  # noqa: E402
+    REGION_RE,
+    TECH_RE,
+    dump_slim,
+    four_words,
+    gloss_is_bad,
+    load_hsk,
+    load_primary,
+    plain_text,
+    read_slim,
+)
+from study_notes import compile_notes  # noqa: E402
 
 CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
 HANZI_URL = "https://raw.githubusercontent.com/skishore/makemeahanzi/master/dictionary.txt"
@@ -201,51 +215,68 @@ def lookup_cedict(hanzi: str, by_word: dict[str, list[tuple[str, str]]]) -> tupl
     return tone_phrase(numbered), gloss
 
 
-def related_words(
-    hanzi: str,
-    compounds: dict[str, list[tuple[str, str, str]]],
-    vocab_words: set[str],
-    char_freq: dict[str, int],
-    limit: int = 3,
-) -> list[dict[str, str]]:
+def cedict_gloss_for(word: str, pinyin: str, by_word: dict) -> str:
+    """First ordinary CEDICT sense whose reading matches the HSK reading."""
+    want = (pinyin or "").lower()
+    if not want:
+        return ""
+    for numbered, raw in by_word.get(word) or []:
+        if tone_phrase(numbered).lower() != want:
+            continue
+        first = str(raw or "").split("/")[0]
+        low = first.lower()
+        if any(bit in low for bit in ("surname", "variant of", "archaic", "old variant")):
+            continue
+        if REGION_RE.search(re_sub_parens(first)) or TECH_RE.search(first):
+            continue
+        gloss = four_words(first)
+        if gloss:
+            return gloss
+    return ""
+
+
+def re_sub_parens(text: str) -> str:
+    return re.sub(r"\([^)]*\)", " ", text or "")
+
+
+def related_words(hanzi: str, hsk: dict, by_word: dict, limit: int = 3) -> list[dict[str, str]]:
+    """Up to three common words. HSK level first, then the shortest.
+
+    Words that are not on the HSK 1–6 list are left out, so a card shows
+    zero words rather than a rare or technical filler.
+    """
     chars = [ch for ch in hanzi if is_han(ch)]
     if not chars:
         return []
-    seen: set[str] = set()
-    ranked: list[tuple[float, str, str, str]] = []
-    for ch in chars:
-        for word, numbered, gloss in compounds.get(ch, []):
-            if word == hanzi or word in seen:
-                continue
-            if not (2 <= len(word) <= 4):
-                continue
-            if any(not is_han(c) for c in word):
-                continue
-            english = short_gloss(gloss, 36)
-            if not english or gloss_bad(gloss) or gloss_bad(english):
-                continue
-            if "surname" in gloss.lower() and "surname" not in (english or "").lower():
-                pass
-            if english.lower().startswith("surname"):
-                continue
-            seen.add(word)
-            score = {2: 0, 3: 14, 4: 28}.get(len(word), 40)
-            if word not in vocab_words:
-                score += 60
-            if hanzi in word and len(hanzi) > 1:
-                score -= 25
-            rarest = min(char_freq.get(c, 0) for c in word)
-            score += max(0, 50 - min(rarest, 50))
-            score += min(len(english), 30) / 30
-            ranked.append((score, word, numbered, english))
-    ranked.sort(key=lambda item: (item[0], item[1]))
+    full: list[tuple] = []
+    partial: list[tuple] = []
+    for word, info in hsk.items():
+        if word == hanzi or info.get("proper"):
+            continue
+        if not (2 <= len(word) <= 4) or any(not is_han(ch) for ch in word):
+            continue
+        gloss = cedict_gloss_for(word, info.get("pinyin") or "", by_word) or info.get("gloss") or ""
+        gloss = four_words(gloss) or gloss
+        if not gloss or REGION_RE.search(gloss) or TECH_RE.search(gloss):
+            continue
+        if gloss.lower().startswith("surname"):
+            continue
+        row = (info.get("level") or 9, len(word), word, info.get("pinyin") or "", gloss)
+        if len(hanzi) > 1 and hanzi in word:
+            full.append(row)
+        elif any(ch in word for ch in chars):
+            partial.append(row)
+    pool = full or partial
+    pool.sort()
     out = []
-    for _score, word, numbered, english in ranked[:limit]:
-        out.append({
-            "hanzi": word,
-            "pinyin": tone_phrase(numbered),
-            "gloss": english,
-        })
+    seen: set[str] = set()
+    for _level, _length, word, pinyin, gloss in pool:
+        if word in seen:
+            continue
+        seen.add(word)
+        out.append({"hanzi": word, "pinyin": pinyin, "gloss": gloss})
+        if len(out) >= limit:
+            break
     return out
 
 
@@ -277,39 +308,46 @@ def structure_for(ch: str, mmh: dict | None) -> dict[str, str] | None:
     return row
 
 
-def usage_for(hanzi: str, gloss: str, pos: str, words: list[dict[str, str]]) -> str:
+def usage_for(hanzi: str, note: dict | None) -> str:
+    """A real note only. No gloss restatement and no template."""
     if hanzi in CURATED_USAGE:
         return CURATED_USAGE[hanzi]
-    meaning = first_gloss(gloss, 40)
-    names = [word["hanzi"] for word in words[:2]]
-    if len(hanzi) == 1 and len(names) >= 2 and meaning:
-        return f"{hanzi} means {meaning}. It shows up in words like {names[0]} and {names[1]}."
-    if meaning and pos:
-        return f"{hanzi} is a {pos} meaning {meaning}."
-    if meaning:
-        return f"{hanzi} means {meaning}."
-    if pos:
-        return f"{hanzi} is a {pos}."
+    if note and note.get("usage"):
+        return note["usage"]
     return ""
 
 
-def generated_example(card: dict) -> dict[str, str] | None:
-    example = (card.get("example") or "").strip()
-    if example:
+def study_example(card: dict, note: dict | None) -> dict[str, str] | None:
+    """Use a written example only when the card does not already have one."""
+    if (card.get("example") or "").strip() or not note:
         return None
-    hanzi = card.get("hanzi") or ""
-    if not hanzi:
+    example = (note.get("example") or "").strip()
+    english = (note.get("exampleEn") or "").strip()
+    pinyin = (note.get("examplePinyin") or "").strip()
+    if not example or not english or not pinyin:
         return None
-    pinyin = (card.get("pinyin") or "").strip()
-    gloss = first_gloss(card.get("gloss") or "", 48) or "this word"
-    row = {
-        "example": f"我在学{hanzi}。",
-        "exampleEn": f"I am learning “{gloss}”.",
+    if "我在学" in example:
+        return None
+    return {
+        "example": example,
+        "examplePinyin": pinyin,
+        "exampleEn": english,
         "exampleSource": "generated",
     }
-    if pinyin:
-        row["examplePinyin"] = f"Wǒ zài xué {pinyin}."
-    return row
+
+
+def load_hsk_words(cache: Path, repo: Path) -> dict:
+    hsk_cache = cache / "hsk"
+    characters = repo / "data" / "characters.json"
+    slim = repo / "build" / "hsk-1-6.json"
+    try:
+        words = load_hsk(hsk_cache, characters)
+    except FileNotFoundError:
+        if not slim.is_file():
+            raise
+        return read_slim(slim)
+    dump_slim(words, slim)
+    return words
 
 
 def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
@@ -319,12 +357,9 @@ def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
     mmh = load_makemeahanzi(hanzi_path)
     vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
     cards = vocab.get("cards") or []
-    vocab_words = {card.get("hanzi") or "" for card in cards}
-    char_freq: dict[str, int] = {}
-    for card in cards:
-        for ch in set(card.get("hanzi") or ""):
-            if is_han(ch):
-                char_freq[ch] = char_freq.get(ch, 0) + 1
+    hsk = load_hsk_words(cache, vocab_path.resolve().parent.parent)
+    primary = load_primary(vocab_path.resolve().parent / "characters.json")
+    notes = compile_notes(hsk, primary)
 
     out_cards: dict[str, dict] = {}
     stats = {
@@ -352,11 +387,26 @@ def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
                 entry["posSource"] = "cedict"
                 stats["posFilled"] += 1
                 pos = inferred
-        gloss = (card.get("gloss") or "").strip() or cedict_gloss
-        if not (card.get("gloss") or "").strip() and cedict_gloss:
-            entry["definition"] = cedict_gloss
+        gloss = plain_text((card.get("gloss") or "").strip() or cedict_gloss)
+        note = notes.get(hanzi)
+        if gloss_is_bad(card.get("gloss") or ""):
+            clean = ""
+            if note and note.get("gloss"):
+                clean = note["gloss"]
+            elif hsk.get(hanzi) and not hsk[hanzi].get("proper"):
+                clean = hsk[hanzi].get("gloss") or ""
+            elif cedict_gloss and not gloss_is_bad(cedict_gloss):
+                clean = four_words(cedict_gloss) or cedict_gloss
+            clean = plain_text(clean)
+            if clean:
+                entry["definition"] = clean
+                entry["definitionSource"] = "generated"
+                entry["preferDefinition"] = True
+                gloss = clean
+        elif not (card.get("gloss") or "").strip() and cedict_gloss:
+            entry["definition"] = plain_text(four_words(cedict_gloss) or cedict_gloss)
             entry["definitionSource"] = "cedict"
-        words = related_words(hanzi, compounds, vocab_words, char_freq)
+        words = related_words(hanzi, hsk, by_word)
         if words:
             entry["words"] = words
             stats["words"] += 1
@@ -371,12 +421,12 @@ def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
             entry["chars"] = chars
             if any(row.get("radical") for row in chars):
                 stats["radicals"] += 1
-        note = usage_for(hanzi, gloss, pos, words)
-        if note:
-            entry["usage"] = note
+        usage = plain_text(usage_for(hanzi, note))
+        if usage:
+            entry["usage"] = usage
             entry["source"] = "generated"
             stats["usage"] += 1
-        example = generated_example(card)
+        example = study_example(card, note)
         if example:
             entry.update(example)
             stats["examples"] += 1
@@ -384,6 +434,13 @@ def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
             entry["pinyin"] = cedict_py
         if entry:
             out_cards[card_id] = entry
+
+    banned = ("<", "我在学", " a adjective")
+    for card_id, entry in out_cards.items():
+        blob = json.dumps(entry, ensure_ascii=False)
+        for token in banned:
+            if token in blob:
+                raise SystemExit(f"{card_id} still contains {token!r}")
 
     payload = {
         "attribution": ATTRIBUTION,

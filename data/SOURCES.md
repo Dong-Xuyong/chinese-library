@@ -48,7 +48,8 @@ Hanzi files stay in `build/cache/`, which is not committed).
 - Card pinyin, part of speech, gloss, and example are used when the card already has them.
 - A missing part of speech or gloss is filled from **CC-CEDICT** (Creative Commons Attribution-ShareAlike 4.0).
 - Radical and components come from **Make Me a Hanzi** `dictionary.txt` (Arphic Public License / LGPL-3.0-or-later; derived data). https://github.com/skishore/makemeahanzi
-- Usage notes, and example sentences that were missing, are short generated lines with `"source": "generated"` (or `"exampleSource": "generated"`) for later review.
+- Related words are common compounds from the classic HSK 2.0 lists, levels 1–6 (`build/hsk-1-6.json`, drawn from the exclusive old lists in [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary)). A lower level comes first, then the shorter word. Proper nouns, surnames, and senses tagged archaic, variant, Japan-only, or Taiwan-only are skipped. Each gloss is the first ordinary sense, kept to about four words. A card shows zero to three words.
+- Usage notes and example sentences are written only for HSK 1–4 words in this deck, a few function words, and a handful of cards at the front of the practice list. They are marked `"source": "generated"` (examples also use `"exampleSource": "generated"`) for later review. Other cards leave those sections empty.
 
 ## Not filled from a dictionary example
 

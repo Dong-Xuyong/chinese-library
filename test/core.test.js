@@ -684,6 +684,75 @@ test("enrichment lookup prefers the card, then the dictionary subset", () => {
   assert.match(enrich.attribution.hanzi, /Make Me a Hanzi/);
 });
 
+test("enrichment has no template sentences or leaked markup", () => {
+  const enrich = JSON.parse(fs.readFileSync(path.join(root, "data/enrich.json"), "utf8"));
+  const blobs = [];
+  function walk(value) {
+    if (typeof value === "string") blobs.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  }
+  walk(enrich);
+  const all = blobs.join("\n");
+  assert.equal(all.includes("<"), false);
+  assert.equal(all.includes("我在学"), false);
+  assert.equal(all.includes(" a adjective"), false);
+
+  const ids = Object.keys(enrich.cards);
+  let seed = 20261215;
+  function rnd() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const sample = [];
+  const used = new Set();
+  while (sample.length < 20 && used.size < ids.length) {
+    const id = ids[Math.floor(rnd() * ids.length)];
+    if (used.has(id)) continue;
+    used.add(id);
+    sample.push(id);
+  }
+  assert.equal(sample.length, 20);
+  for (const id of sample) {
+    const card = enrich.cards[id];
+    const words = card.words || [];
+    assert.ok(words.length <= 3, id);
+    for (const word of words) {
+      assert.ok(word.hanzi && word.pinyin && word.gloss, id);
+      assert.ok(word.gloss.split(/\s+/).length <= 4, word.hanzi + " " + word.gloss);
+      assert.equal(word.gloss.includes("<"), false);
+    }
+    if (card.usage) {
+      assert.equal(card.source, "generated");
+      assert.doesNotMatch(card.usage, /is an? \w+ meaning/);
+      assert.equal(card.usage.includes("我在学"), false);
+    }
+    if (card.example) {
+      assert.equal(card.exampleSource, "generated");
+      assert.ok(card.examplePinyin, id);
+      assert.ok(card.exampleEn, id);
+      assert.equal(card.example.includes("我在学"), false);
+    }
+  }
+
+  const ctx = loadScripts(["js/cards.js"]);
+  const bare = ctx.Cards.answerHtml(
+    { id: "bare", hanzi: "测", pinyin: "cè", gloss: "to test", pos: "verb" },
+    {}
+  );
+  assert.doesNotMatch(bare, /💡/);
+  assert.doesNotMatch(bare, /📝 Example/);
+  assert.doesNotMatch(bare, /🔗 Words/);
+  const dirty = ctx.Cards.answerHtml(
+    { id: "qian-ru-shi", hanzi: "嵌入式", pinyin: "qiàn rù shì", gloss: "embedded <details> The Chinese phrase" },
+    { usage: "嵌入式 is a adjective meaning embedded <details> The Chinese phrase" }
+  );
+  assert.match(dirty, /flashcard-gloss">embedded</);
+  assert.doesNotMatch(dirty, /The Chinese phrase/);
+  assert.doesNotMatch(dirty, /a adjective/);
+  assert.match(dirty, /an adjective/);
+});
+
 test("answer screen keeps Good and Mark as known", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));

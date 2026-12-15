@@ -782,18 +782,78 @@
     return null;
   }
 
+  function plainText(value) {
+    var text = String(value || "");
+    text = text.replace(/<details\b[^>]*>[\s\S]*?<\/details>/gi, " ");
+    text = text.replace(/<details\b[\s\S]*$/i, " ");
+    text = text.replace(/<[^>]+>/g, " ");
+    text = text.replace(/&lt;/gi, " ").replace(/&gt;/gi, " ").replace(/&amp;/gi, "&");
+    text = text.replace(/[<>]/g, " ");
+    text = text.replace(/\s+/g, " ").trim();
+    text = text.replace(/\ba (adjective|adverb|idiom|interjection)\b/gi, "an $1");
+    return text;
+  }
+
+  function glossIsBad(value) {
+    var raw = String(value || "");
+    var text = plainText(raw);
+    if (!text) return true;
+    if (/[<>]|details/i.test(raw)) return true;
+    if (/^(surname|short name for|variant of|old variant|see |used in)\b/i.test(text)) return true;
+    if (/;;|dynasty|earlobe|to wade|cheat on/i.test(text)) return true;
+    if (/[A-Za-z][\u4e00-\u9fff]|[\u4e00-\u9fff][A-Za-z]/.test(raw)) return true;
+    return false;
+  }
+
   function cardExtras(card, entry) {
     var extra = entry === undefined ? enrichFor(card) : entry;
     extra = extra || {};
+    var cardGloss = plainText(card && card.gloss);
+    var definition = plainText(extra.definition);
+    var gloss = cardGloss;
+    if (!gloss || (definition && (extra.preferDefinition || glossIsBad(card && card.gloss)))) {
+      gloss = definition || cardGloss;
+    }
+    var example = plainText((card && card.example) || extra.example);
+    var examplePinyin = plainText((card && card.examplePinyin) || extra.examplePinyin);
+    var exampleEn = plainText((card && card.exampleEn) || extra.exampleEn);
+    if (example.indexOf("我在学") >= 0) {
+      example = "";
+      examplePinyin = "";
+      exampleEn = "";
+    }
+    var words = [];
+    var rawWords = Array.isArray(extra.words) ? extra.words : [];
+    for (var i = 0; i < rawWords.length && words.length < 3; i++) {
+      var word = rawWords[i] || {};
+      if (!word.hanzi) continue;
+      words.push({
+        hanzi: plainText(word.hanzi),
+        pinyin: plainText(word.pinyin),
+        gloss: plainText(word.gloss),
+      });
+    }
+    var chars = [];
+    var rawChars = Array.isArray(extra.chars) ? extra.chars : [];
+    for (var c = 0; c < rawChars.length; c++) {
+      var row = rawChars[c] || {};
+      if (!row.char) continue;
+      chars.push({
+        char: plainText(row.char),
+        radical: plainText(row.radical),
+        components: plainText(row.components),
+        source: row.source,
+      });
+    }
     return {
       pos: String((card && card.pos) || extra.pos || "").trim(),
-      gloss: String((card && card.gloss) || extra.definition || "").trim(),
-      example: String((card && card.example) || extra.example || "").trim(),
-      examplePinyin: String((card && card.examplePinyin) || extra.examplePinyin || "").trim(),
-      exampleEn: String((card && card.exampleEn) || extra.exampleEn || "").trim(),
-      usage: String(extra.usage || "").trim(),
-      words: Array.isArray(extra.words) ? extra.words : [],
-      chars: Array.isArray(extra.chars) ? extra.chars : [],
+      gloss: gloss,
+      example: example,
+      examplePinyin: examplePinyin,
+      exampleEn: exampleEn,
+      usage: plainText(extra.usage),
+      words: words,
+      chars: chars,
     };
   }
 
