@@ -57,7 +57,7 @@ Cards with a recorded file play that audio; cards without one use the browser's 
 
 1. Open the site. Practice is the first screen (`#practice`; `#study` still opens it).
 2. The ring shows today's reviews as `7/20`. **Start** deals the cards still in today's goal.
-3. Today is done at 20 reviews, or when nothing is due. Tap the card (or **Reveal**), then **Good** or **Mark as known**. Swipe left for Again and right for Good.
+3. Today is done at 20 reviews, or when nothing is due. Tap the card (or **Reveal**). A right swipe or an arrow key grades **Good** and moves on. **Mark as known** also moves on. Swipe left for Again.
 4. A correct run shows a combo. Finishing the 20 plays a short celebration. The streak counts Lisbon days the goal was hit.
 
 ### Progress

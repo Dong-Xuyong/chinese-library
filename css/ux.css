@@ -328,8 +328,12 @@ html.practice-focus .study-session {
   max-width: 720px;
   min-height: 0;
   margin-inline: auto;
-  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
   overflow: hidden;
+}
+
+html.practice-focus .study-session:has(#btn-reveal:not([hidden])) {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
 }
 
 html.practice-focus .study-progress-wrap {
@@ -420,26 +424,13 @@ html.practice-focus .practice-focus-exit:active {
   transform: scale(0.96);
 }
 
-html.practice-focus .study-actions {
-  position: fixed;
-  z-index: 40;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  padding:
-    8px
-    max(12px, env(safe-area-inset-right, 0px))
-    calc(8px + env(safe-area-inset-bottom, 0px))
-    max(12px, env(safe-area-inset-left, 0px));
-  background: var(--dx-bg, #f6f4ef);
-  border-top: 1px solid var(--dx-border, var(--ink-line));
-}
-
+html.practice-focus .study-actions,
 html.dark.practice-focus .study-actions {
-  background: var(--dx-bg, #141414);
+  display: none !important;
+  position: static;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 html.practice-focus #btn-reveal:not([hidden]) {

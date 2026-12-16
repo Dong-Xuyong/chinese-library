@@ -433,10 +433,6 @@
   }
 
   function annotateKeys() {
-    var good = document.getElementById("btn-good");
-    if (good && !good.getAttribute("aria-keyshortcuts")) {
-      good.setAttribute("aria-keyshortcuts", "ArrowUp");
-    }
     var reveal = document.getElementById("btn-reveal");
     if (reveal && !reveal.getAttribute("aria-keyshortcuts")) {
       reveal.setAttribute("aria-keyshortcuts", "Space Enter ArrowUp");
@@ -506,7 +502,7 @@
       var keys = document.createElement("p");
       keys.id = "ux-keys";
       keys.className = "ux-keys";
-      keys.textContent = "Space or Enter reveals. Arrows move, then Good grades. S speaks. Swipe up to reveal, left for Again, right for Good.";
+      keys.textContent = "Space or Enter reveals. Arrow keys grade Good. S speaks. Swipe up to reveal, left for Again, right for Good.";
       study.appendChild(keys);
     }
 
@@ -531,12 +527,12 @@
     return false;
   }
 
-  function grade(id) {
-    var wrap = document.getElementById("study-actions");
-    if (!wrap || wrap.hidden || wrap.style.display === "none") return false;
-    var button = document.getElementById(id);
-    if (!button || button.disabled || button.hidden) return false;
-    button.click();
+  function gradeGood() {
+    var live = session();
+    if (!live || !live.active || !live.flipped || live.waiting || live.locked) return false;
+    if (!global.Cards || typeof global.Cards.rate !== "function") return false;
+    rememberGrade();
+    global.Cards.rate("good");
     return true;
   }
 
@@ -616,7 +612,7 @@
       acted = !faceUp() ? reveal() : false;
       if (key === " " || event.code === "Space") acted = true;
     } else if (faceUp() && (key === "1" || key === "2" || key === "3" || key === "4" || key === "ArrowLeft" || key === "ArrowDown" || key === "ArrowRight" || key === "ArrowUp")) {
-      acted = grade("btn-good");
+      acted = gradeGood();
     } else if (!faceUp() && key === "ArrowLeft") {
       acted = step(-1);
     } else if (!faceUp() && key === "ArrowRight") {
@@ -854,7 +850,7 @@
       "click",
       function (event) {
         if (event.target.closest("[data-audio-btn]")) manualSpeak = true;
-        var gradeBtn = event.target.closest("#btn-again, #btn-hard, #btn-good, #btn-easy");
+        var gradeBtn = event.target.closest("#btn-again, #btn-hard, #btn-easy");
         if (!gradeBtn) return;
         rememberGrade();
       },
@@ -874,7 +870,7 @@
     );
 
     document.addEventListener("click", function (event) {
-      if (event.target.closest("#btn-again, #btn-hard, #btn-good, #btn-easy, #btn-reveal, #study-start, #study-more, #study-more-card, #study-widen-yes, #study-widen-no, [data-mark-known], #ux-continue, .tab-bar .tab")) {
+      if (event.target.closest("#btn-again, #btn-hard, #btn-easy, #btn-reveal, #study-start, #study-more, #study-more-card, #study-widen-yes, #study-widen-no, [data-mark-known], #ux-continue, .tab-bar .tab")) {
         global.setTimeout(function () {
           save();
           var card = document.getElementById("flashcard");

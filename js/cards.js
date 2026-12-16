@@ -4,7 +4,7 @@
  * Expected DOM IDs (created if missing under #view-study when possible):
  *   #view-study, #study-filters, #study-start, #study-session,
  *   #flashcard, #flashcard-front, #flashcard-back, #study-actions,
- *   #btn-good, #btn-mark-known, #fullscreen-btn, #study-progress,
+ *   #btn-mark-known, #fullscreen-btn, #study-progress,
  *   #study-empty, #btn-reveal
  *
  * App.cards items: { id, hanzi, pinyin, pos, gloss, example, exampleEn, keywords, status }
@@ -313,8 +313,9 @@
     els.reveal = $('btn-reveal') || ensureEl('btn-reveal', 'button', els.session, 'btn-reveal');
     if (els.reveal && !els.reveal.textContent.trim()) els.reveal.textContent = 'Reveal answer';
 
-    els.good = $('btn-good') || ensureEl('btn-good', 'button', els.actions, 'btn-good');
-    if (els.good && !els.good.textContent.trim()) els.good.textContent = 'Good';
+    // Good is not a button. A right swipe or an arrow key calls rate('good').
+    var leftoverGood = $('btn-good');
+    if (leftoverGood) leftoverGood.remove();
     els.markKnown = $('btn-mark-known') || (els.actions && els.actions.querySelector('[data-mark-known]'));
 
     els.widen = $('study-widen');
@@ -532,8 +533,9 @@
     return ahead + duePool(filter, queuedIdSet()).length;
   }
 
-  // Queue length follows counted reviews. Good, Mark as known, and a swipe
-  // each add one. A restored queue can still be shorter than today's goal.
+  // Queue length follows counted reviews. A Good grade (swipe or arrow),
+  // Mark as known, and a swipe each add one. A restored queue can still
+  // be shorter than today's goal.
   function ensureReviewSupply() {
     var missing = slotsOpen();
     var added = 0;
@@ -585,8 +587,8 @@
   }
 
   function showRatingButtons(show) {
-    setVisible(els.actions, show);
-    if (els.good) els.good.disabled = !show;
+    // The grade bar is gone. Mark as known is parked here until it moves into the card.
+    setVisible(els.actions, false);
     if (els.markKnown) els.markKnown.disabled = !show;
   }
 
@@ -954,15 +956,19 @@
       var piece =
         '<button type="button" class="flashcard-char-link" data-origin-toggle data-char="' +
         escapeHtml(row.char) + '">' + escapeHtml(row.char) + "</button>";
-      if (row.radical) piece += " radical " + escapeHtml(row.radical);
-      if (row.components) piece += " · " + escapeHtml(row.components);
-      lines.push('<p class="flashcard-components">' + piece + "</p>");
+      var meta = [];
+      if (row.radical) meta.push("radical " + escapeHtml(row.radical));
+      if (row.components) meta.push(escapeHtml(row.components));
+      lines.push(
+        '<li class="flashcard-components">' + piece +
+        '<span class="flashcard-comp-meta">' + meta.join(" · ") + "</span></li>"
+      );
     }
     if (!lines.length) return "";
     return (
       '<section class="flashcard-block">' +
       '<h3 class="flashcard-label">🧩 Components</h3>' +
-      lines.join("") + "</section>"
+      '<ul class="flashcard-comp-list">' + lines.join("") + "</ul></section>"
     );
   }
 
@@ -1022,8 +1028,9 @@
     html += '<div class="flashcard-body">';
     if (extra.usage) {
       html +=
-        '<p class="flashcard-usage"><span class="flashcard-label">💡 Usage</span> ' +
-        escapeHtml(extra.usage) + "</p>";
+        '<section class="flashcard-block flashcard-usage">' +
+        '<h3 class="flashcard-label">💡 Usage</h3>' +
+        '<p class="flashcard-copy">' + escapeHtml(extra.usage) + "</p></section>";
     }
     html += exampleHtml(card, extra);
     html += wordsHtml(extra.words);
@@ -1610,7 +1617,6 @@
         }
       });
     }
-    if (els.good) els.good.addEventListener('click', function () { rate('good'); });
     if (els.markKnown) {
       els.markKnown.addEventListener('click', function (e) {
         e.preventDefault();

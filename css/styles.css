@@ -1539,9 +1539,8 @@ body {
   gap: 16px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
   animation: rise-in 0.35s var(--ease-out) both;
 }
 
@@ -1549,6 +1548,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .study-idle[hidden] {
@@ -1923,6 +1927,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .study-session[hidden] {
@@ -1932,6 +1939,7 @@ body {
 .study-progress-wrap {
   display: flex;
   flex-direction: column;
+  flex: none;
   gap: 8px;
 }
 
@@ -1958,6 +1966,8 @@ body {
 }
 
 .flashcard {
+  --card-rhythm: 12px;
+  --card-gap: 14px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2119,8 +2129,29 @@ html.dark .tone-3 { color: #3dcc7a; }
 html.dark .tone-4 { color: #7aabff; }
 html.dark .tone-0 { color: #b0aaa2; }
 
+.study-session .flashcard {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  justify-content: flex-start;
+}
+
+.study-session .flashcard:not(.is-flipped) .flashcard-front {
+  min-height: 100%;
+}
+
+.study-session #btn-reveal,
+.study-session .ux-keys {
+  flex: none;
+}
+
 .flashcard.is-flipped {
   justify-content: flex-start;
+  align-items: stretch;
+  gap: var(--card-rhythm);
+  padding: 16px 16px 14px;
 }
 
 .flashcard.is-flipped .flashcard-front {
@@ -2136,7 +2167,7 @@ html.dark .tone-0 { color: #b0aaa2; }
   align-items: stretch;
   justify-content: flex-start;
   min-height: 0;
-  gap: 6px;
+  gap: 0;
   text-align: left;
 }
 
@@ -2144,44 +2175,55 @@ html.dark .tone-0 { color: #b0aaa2; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--card-rhythm);
   width: 100%;
   text-align: center;
 }
 
 .flashcard-pinyin-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .flashcard-pinyin-row .flashcard-pinyin {
+  margin: 0;
+  padding: 0;
   font-size: 1.15rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 .flashcard-pinyin-row .btn-audio {
   margin: 0;
-  min-height: 44px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  line-height: 1;
 }
 
 .tone-legend {
   position: relative;
   flex: none;
+  width: 36px;
+  height: 36px;
 }
 
 .tone-legend summary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   list-style: none;
   cursor: pointer;
   color: var(--dx-muted, var(--paper-muted));
   font-weight: 700;
+  line-height: 1;
 }
 
 .tone-legend summary::-webkit-details-marker {
@@ -2252,7 +2294,7 @@ html.dark .tone-legend-pop {
   min-width: 148px;
   max-width: 100%;
   min-height: 44px;
-  margin: 2px auto 0;
+  margin: 0 auto;
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--dx-card-solid, #fff);
@@ -2270,8 +2312,9 @@ html.dark #flashcard .btn-mark-known.is-in-card {
 .flashcard-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
   width: 100%;
+  margin-top: var(--card-gap);
   text-align: left;
 }
 
@@ -2284,43 +2327,51 @@ html.dark #flashcard .btn-mark-known.is-in-card {
 }
 
 .flashcard-block {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   width: 100%;
   margin: 0;
+  padding: var(--card-gap) 0;
+  border-top: 1px solid var(--dx-border, var(--ink-line));
 }
 
 .flashcard-block > .flashcard-label,
 .flashcard-fold > summary {
   display: block;
-  margin: 0 0 2px;
+  margin: 0;
   cursor: pointer;
   font-weight: 750;
   font-size: 0.78rem;
+  line-height: 1.3;
 }
 
-.flashcard-usage {
+.flashcard-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.flashcard-usage,
+.flashcard-copy {
   margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.35;
-}
-
-.flashcard-usage .flashcard-label {
-  margin-right: 4px;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .flashcard-example {
   margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+  padding-top: var(--card-gap);
+  border-top: 1px solid var(--dx-border, var(--ink-line));
   max-width: none;
 }
 
 .flashcard-example-zh {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: 6px;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
   margin: 0;
 }
 
@@ -2328,28 +2379,30 @@ html.dark #flashcard .btn-mark-known.is-in-card {
   flex: 0 1 auto;
   min-width: 0;
   font-family: var(--font-zh);
-  font-size: 1.02rem;
-  line-height: 1.4;
+  font-size: 1.05rem;
+  line-height: 1.45;
 }
 
 .flashcard-example-py,
 .flashcard-example .flashcard-example-en,
 .flashcard-fold .flashcard-example-en {
-  margin: 2px 0 0;
-  font-size: 0.82rem;
-  line-height: 1.35;
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }
 
-.btn-audio-example {
+.flashcard .btn-audio-example {
   flex: none;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   margin: 0;
   padding: 0;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  line-height: 1;
 }
 
 .flashcard-hit {
@@ -2363,7 +2416,9 @@ html.dark #flashcard .btn-mark-known.is-in-card {
 .flashcard-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2384,31 +2439,52 @@ html.dark #flashcard .btn-mark-known.is-in-card {
   font-weight: 600;
 }
 
-.flashcard-components {
+.flashcard-comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
   margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.45;
+  padding: 0;
+  list-style: none;
 }
 
-.flashcard-components + .flashcard-components {
-  margin-top: 2px;
+.flashcard-components {
+  display: grid;
+  grid-template-columns: 1.75em minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.flashcard-comp-meta {
+  min-width: 0;
 }
 
 .flashcard-char-link {
+  justify-self: center;
   border: 0;
-  padding: 0 1px;
+  padding: 0;
   background: transparent;
   color: inherit;
   font-family: var(--font-zh);
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 750;
+  line-height: 1.2;
   cursor: pointer;
 }
 
+.flashcard-body > .flashcard-block:last-of-type {
+  padding-bottom: 0;
+}
+
 .flashcard-attrib {
-  margin: 2px 0 0;
-  font-size: 0.62rem;
-  line-height: 1.3;
+  margin: var(--card-gap) 0 0;
+  font-size: 0.68rem;
+  line-height: 1.35;
   color: var(--dx-muted, var(--paper-muted));
 }
 
@@ -2550,17 +2626,14 @@ html.dark #flashcard .btn-mark-known.is-in-card {
 }
 
 .study-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-  margin-top: auto;
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-  background: var(--dx-bg, #f6f4ef);
-  border-top: 1px solid var(--dx-border, var(--ink-line));
+  /* Parking spot for Mark as known before it moves into the card.
+     The Good grade bar is gone, so this strip never takes space. */
+  display: none !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  height: 0;
 }
 
 .study-actions[hidden] {
@@ -2627,29 +2700,10 @@ html.dark #flashcard .btn-mark-known.is-in-card {
   background: var(--vermillion-soft);
 }
 
-.study-actions .btn-good {
-  width: 100%;
-  min-height: 56px;
-  background: var(--dx-accent, var(--accent));
-  color: var(--dx-accent-fg, #fff);
-  border-color: transparent;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
 .study-actions .btn-mark-known {
   width: 100%;
   margin-top: 0;
   min-height: 48px;
-}
-
-.btn-good {
-  border-color: rgba(47, 181, 165, 0.45);
-  color: var(--teal);
-}
-
-.btn-good:active {
-  background: var(--teal-soft);
 }
 
 .btn-easy {
