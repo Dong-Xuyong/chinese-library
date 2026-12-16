@@ -301,31 +301,86 @@ def related_words(hanzi: str, hsk: dict, by_word: dict, limit: int = 3) -> list[
     return out
 
 
+# CJK Radicals Supplement and Kangxi Radicals. Phones often have no glyph
+# for these, so they draw as an empty box.
+_RADICAL_BLOCKS = ((0x2E80, 0x2EFF), (0x2F00, 0x2FDF))
+_UNIFIED_PATH = Path(__file__).resolve().parent / "EquivalentUnifiedIdeograph.txt"
+_UNIFIED: dict[str, str] | None = None
+
+
+def load_unified_ideographs(path: Path = _UNIFIED_PATH) -> dict[str, str]:
+    """Unicode Equivalent_Unified_Ideograph: radical form -> ordinary character.
+
+    The table is Unicode's EquivalentUnifiedIdeograph.txt (UAX #44),
+    https://www.unicode.org/Public/UCD/latest/ucd/EquivalentUnifiedIdeograph.txt
+    """
+    mapping: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or ";" not in line:
+            continue
+        source, target = [part.strip() for part in line.split(";", 1)]
+        unified = chr(int(target, 16))
+        if ".." in source:
+            start, end = source.split("..", 1)
+            for code in range(int(start, 16), int(end, 16) + 1):
+                mapping[chr(code)] = unified
+        else:
+            mapping[chr(int(source, 16))] = unified
+    return mapping
+
+
+def unified_map() -> dict[str, str]:
+    global _UNIFIED
+    if _UNIFIED is None:
+        _UNIFIED = load_unified_ideographs()
+    return _UNIFIED
+
+
+def unified_ideograph(text: str) -> str:
+    """Replace supplement and Kangxi radicals with their unified ideographs.
+
+    A radical with no Equivalent_Unified_Ideograph is dropped, so the card
+    does not keep a character that draws as an empty box.
+    """
+    mapping = unified_map()
+    out: list[str] = []
+    for ch in text or "":
+        code = ord(ch)
+        if any(lo <= code <= hi for lo, hi in _RADICAL_BLOCKS):
+            ch = mapping.get(ch, "")
+        if ch:
+            out.append(ch)
+    return "".join(out)
+
+
 def structure_for(ch: str, mmh: dict | None) -> dict[str, str] | None:
     if not mmh:
         return None
-    radical = str(mmh.get("radical") or "")
+    radical = unified_ideograph(str(mmh.get("radical") or ""))
     if radical in {"", "？", "?"}:
         radical = ""
     decomposition = str(mmh.get("decomposition") or "")
     parts = parse_ids(decomposition) if decomposition and not decomposition.startswith("？") else []
-    components = []
+    seen: list[str] = []
     for part in parts:
-        if part in {ch, radical, "？"}:
+        part = unified_ideograph(part)
+        if not part or part in {ch, radical, "？", "?"}:
             continue
-        if part not in components:
-            components.append(part)
-    if not components:
+        if part not in seen:
+            seen.append(part)
+    if not seen:
         for part in parts:
-            if part not in {ch, "？"} and part not in components:
-                components.append(part)
-    if not radical and not components:
+            part = unified_ideograph(part)
+            if part and part not in {ch, "？", "?"} and part not in seen:
+                seen.append(part)
+    if not radical and not seen:
         return None
     row = {"char": ch, "source": "makemeahanzi"}
     if radical:
         row["radical"] = radical
-    if components:
-        row["components"] = " + ".join(components[:6])
+    if seen:
+        row["components"] = " + ".join(seen[:6])
     return row
 
 
@@ -371,7 +426,17 @@ def load_hsk_words(cache: Path, repo: Path) -> dict:
     return words
 
 
+def check_unified_examples() -> None:
+    """The mappings named in the card fix: water, old, see, person, moon."""
+    expected = {"⺡": "氵", "⺹": "耂", "⻅": "见", "⼈": "人", "⺝": "月"}
+    for source, target in expected.items():
+        got = unified_ideograph(source)
+        if got != target:
+            raise SystemExit(f"{source} maps to {got!r}, expected {target}")
+
+
 def build(cache: Path, vocab_path: Path, out_path: Path) -> dict:
+    check_unified_examples()
     cedict_path, hanzi_path = ensure_sources(cache)
     singles, compounds = load_cedict(cedict_path)
     by_word = cedict_index(singles, compounds)

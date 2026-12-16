@@ -939,6 +939,26 @@ test("answer cards show Mark as known, component lines, and the full example Eng
   show({ id: "phrase", hanzi: "脱不了身", pinyin: "tuō bù liǎo shēn", gloss: "unable to get away", status: "learning", pos: "phrase" });
 });
 
+test("radicals and components stay out of the radical blocks", () => {
+  const enrich = JSON.parse(fs.readFileSync(path.join(root, "data/enrich.json"), "utf8"));
+  function inRadicalBlock(ch) {
+    const code = ch.codePointAt(0);
+    return (code >= 0x2e80 && code <= 0x2eff) || (code >= 0x2f00 && code <= 0x2fdf);
+  }
+  let meat = "";
+  for (const card of Object.values(enrich.cards)) {
+    for (const row of card.chars || []) {
+      for (const field of ["radical", "components"]) {
+        for (const ch of row[field] || "") {
+          assert.equal(inRadicalBlock(ch), false, `${row.char} ${field} ${ch}`);
+        }
+      }
+      if (row.char === "脱" && row.radical) meat = row.radical;
+    }
+  }
+  assert.equal(meat, "肉");
+});
+
 test("answer screen keeps Good and Mark as known", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));
