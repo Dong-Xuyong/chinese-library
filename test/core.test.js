@@ -657,7 +657,8 @@ test("enrichment lookup prefers the card, then the dictionary subset", () => {
   assert.match(html, /🔗 pronoun/);
   assert.match(html, /data-known-slot/);
   assert.ok(html.indexOf("data-known-slot") < html.indexOf("flashcard-usage"));
-  assert.match(html, /💡 Usage/);
+  assert.match(html, /<h3 class="flashcard-label">💡 Usage<\/h3><p class="flashcard-copy">/);
+  assert.doesNotMatch(html, /flashcard-label">💡 Usage<\/span>/);
   assert.match(html, /formal\/written/);
   assert.match(html, /<mark class="flashcard-hit">其<\/mark>/);
   assert.match(html, /data-audio-example/);
@@ -887,10 +888,10 @@ test("answer cards show Mark as known, component lines, and the full example Eng
   const tuoHtml = ctx.Cards.answerHtml(tuo, enrich.cards["tuo-bu-liao-shen"]);
   assert.match(tuoHtml, /I've been too busy with work lately, unable to get away/);
   assert.doesNotMatch(tuoHtml, /flashcard-example-en">I</);
-  assert.match(tuoHtml, /脱<\/button> radical /);
-  assert.match(tuoHtml, /不<\/button> radical /);
-  assert.match(tuoHtml, /了<\/button> radical /);
-  assert.match(tuoHtml, /身<\/button> radical /);
+  assert.match(tuoHtml, /data-char="脱">脱<\/button><span class="flashcard-comp-meta">radical /);
+  assert.match(tuoHtml, /data-char="不">不<\/button><span class="flashcard-comp-meta">radical /);
+  assert.match(tuoHtml, /data-char="了">了<\/button><span class="flashcard-comp-meta">radical /);
+  assert.match(tuoHtml, /data-char="身">身<\/button><span class="flashcard-comp-meta">radical /);
   assert.equal((tuoHtml.match(/class="flashcard-components"/g) || []).length, 4);
   assert.doesNotMatch(tuoHtml, /<details[^>]*>\s*<summary class="flashcard-label">🧩 Components/);
 
@@ -959,19 +960,24 @@ test("radicals and components stay out of the radical blocks", () => {
   assert.equal(meat, "肉");
 });
 
-test("answer screen keeps Good and Mark as known", () => {
+test("answer screen grades Good without a Good button", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const actions = html.slice(html.indexOf('id="study-actions"'), html.indexOf('id="practice-celebrate"'));
-  assert.match(actions, /id="btn-good"/);
+  assert.doesNotMatch(actions, /id="btn-good"/);
+  assert.doesNotMatch(actions, />Good</);
   assert.match(actions, /Mark as known/);
   assert.doesNotMatch(actions, /id="btn-again"/);
   assert.doesNotMatch(actions, /id="btn-hard"/);
   assert.doesNotMatch(actions, /id="btn-easy"/);
   const cards = fs.readFileSync(path.join(root, "js/cards.js"), "utf8");
-  assert.match(cards, /commit|countAnswer\('good'\)|countAnswer\("good"\)/);
+  assert.match(cards, /countAnswer\('good'\)|countAnswer\("good"\)/);
   assert.match(cards, /rate\('good'\)/);
+  assert.doesNotMatch(cards, /ensureEl\('btn-good'/);
   assert.doesNotMatch(cards, /rate\('again'\)/);
   const ux = fs.readFileSync(path.join(root, "js/ux.js"), "utf8");
   assert.match(ux, /commitSwipe\("again"\)/);
   assert.match(ux, /commitSwipe\("good"\)/);
+  assert.match(ux, /gradeGood\(/);
+  assert.match(ux, /Cards\.rate\("good"\)/);
+  assert.doesNotMatch(ux, /grade\("btn-good"\)/);
 });
