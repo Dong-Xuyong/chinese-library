@@ -457,7 +457,9 @@
       state.textContent = "On";
       toggle.append(label, state);
       bar.appendChild(toggle);
-      view.insertBefore(bar, view.firstChild);
+      var tools = view.querySelector(".study-tools");
+      if (tools) tools.insertBefore(bar, tools.firstChild);
+      else view.insertBefore(bar, view.firstChild);
       toggle.addEventListener("click", function () {
         syncToggle(!autoplayOn());
         save();

@@ -981,3 +981,102 @@ test("answer screen grades Good without a Good button", () => {
   assert.match(ux, /Cards\.rate\("good"\)/);
   assert.doesNotMatch(ux, /grade\("btn-good"\)/);
 });
+
+test("dong-ui topbar chrome omits theme toggle and keeps cache-busted assets", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /class="dong-topbar nav-glass"/);
+  assert.match(html, /href="https:\/\/dong-xuyong\.github\.io\/"[\s\S]*?(?:←|&larr;)[\s\S]*?Hub/);
+  assert.doesNotMatch(html, /dong-theme-toggle/);
+  assert.doesNotMatch(html, /data-dong-theme-toggle/);
+  assert.doesNotMatch(html, /\/ui\/shell\.css/);
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=Encode\+Sans/);
+  for (const asset of [
+    "dong-ui/theme.js?v=",
+    "dong-ui/theme.css?v=",
+    "css/styles.css?v=",
+    "css/ux.css?v=",
+    "js/app.js?v=",
+    "js/progress.js?v=",
+    "js/ux.js?v=",
+  ]) {
+    assert.equal(html.includes(asset), true, `missing cache-busted asset ${asset}`);
+  }
+});
+
+test("dong-ui/theme.js follows dong-ui-theme localStorage, prefers-color-scheme, and storage events", () => {
+  function runTheme(seed, prefersDark) {
+    const classes = new Set();
+    const listeners = {};
+    let metaContent = "";
+    const document = {
+      documentElement: {
+        classList: {
+          toggle(name, on) {
+            if (on) classes.add(name);
+            else classes.delete(name);
+          },
+          contains(name) {
+            return classes.has(name);
+          },
+        },
+        style: {},
+        setAttribute() {},
+      },
+      querySelector() { return null; },
+      querySelectorAll(sel) {
+        if (sel === 'meta[name="theme-color"]') {
+          return [{
+            hasAttribute() { return false; },
+            setAttribute(k, v) { if (k === "content") metaContent = v; },
+            removeAttribute() {},
+          }];
+        }
+        return [];
+      },
+      createElement() { return { setAttribute() {} }; },
+      head: { appendChild() {} },
+      addEventListener() {},
+    };
+    const ctx = loadScripts(["dong-ui/theme.js"], {
+      document,
+      localStorage: storage(seed),
+      matchMedia() {
+        return { matches: !!prefersDark, addEventListener() {} };
+      },
+      addEventListener(type, fn) {
+        (listeners[type] = listeners[type] || []).push(fn);
+      },
+      CustomEvent: function CustomEvent(type, init) {
+        this.type = type;
+        this.detail = init && init.detail;
+      },
+      dispatchEvent() {},
+    });
+    return {
+      isDark: () => classes.has("dark"),
+      meta: () => metaContent,
+      fireStorage(key, newValue) {
+        for (const fn of listeners.storage || []) fn({ key, newValue });
+      },
+      ctx,
+    };
+  }
+
+  const light = runTheme({ "dong-ui-theme": "light" }, true);
+  assert.equal(light.isDark(), false);
+  assert.equal(light.meta(), "#f6f4ef");
+
+  const dark = runTheme({ "dong-ui-theme": "dark" }, false);
+  assert.equal(dark.isDark(), true);
+  assert.equal(dark.meta(), "#141414");
+
+  const systemDark = runTheme({}, true);
+  assert.equal(systemDark.isDark(), true);
+  systemDark.ctx.localStorage.setItem("dong-ui-theme", "light");
+  systemDark.fireStorage("dong-ui-theme", "light");
+  assert.equal(systemDark.isDark(), false);
+  systemDark.ctx.localStorage.setItem("dong-ui-theme", "dark");
+  systemDark.fireStorage("dong-ui-theme", "dark");
+  assert.equal(systemDark.isDark(), true);
+});
+

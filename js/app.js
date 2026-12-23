@@ -172,7 +172,7 @@
 
   function buildRow(card) {
     const row = document.createElement("div");
-    row.className = "list-row dx-card";
+    row.className = "list-row ui-card";
     row.setAttribute("role", "listitem");
     row.dataset.id = card.id;
     rowById.set(card.id, row);
@@ -399,7 +399,7 @@
 
     const clear = document.createElement("button");
     clear.type = "button";
-    clear.className = "chip chip-keyword" + (App.filters.keyword ? "" : " is-active");
+    clear.className = "chip chip-keyword ui-chip" + (App.filters.keyword ? "" : " is-active");
     clear.textContent = "All topics";
     clear.addEventListener("click", () => setKeywordFilter(""));
     els.keywordChips.appendChild(clear);
@@ -408,7 +408,7 @@
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className =
-        "chip chip-keyword" + (App.filters.keyword === kw ? " is-active" : "");
+        "chip chip-keyword ui-chip" + (App.filters.keyword === kw ? " is-active" : "");
       chip.textContent = kw;
       chip.addEventListener("click", () =>
         setKeywordFilter(App.filters.keyword === kw ? "" : kw)
@@ -763,14 +763,14 @@
     overlay.hidden = true;
     overlay.setAttribute("aria-hidden", "true");
     overlay.innerHTML =
-      `<div class="char-origin-sheet" role="dialog" aria-modal="true" aria-labelledby="char-origin-title">` +
+      `<div class="char-origin-sheet ui-card" role="dialog" aria-modal="true" aria-labelledby="char-origin-title">` +
       `<header class="char-origin-header">` +
       `<button type="button" class="char-origin-close" data-close-char-origin aria-label="Close">×</button>` +
       `<h2 id="char-origin-title" class="char-origin-title">Character origin</h2>` +
       `</header>` +
       `<div id="char-origin-body" class="char-origin-body"></div>` +
       `<footer class="char-origin-footer">` +
-      `<button type="button" class="btn btn-secondary btn-block" data-close-char-origin>Close</button>` +
+      `<button type="button" class="btn btn-secondary btn-block ui-btn ui-btn-ghost" data-close-char-origin>Close</button>` +
       `</footer>` +
       `</div>`;
     document.body.appendChild(overlay);
@@ -945,7 +945,7 @@
     const kwHtml = kws
       .map(
         (k) =>
-          `<button type="button" class="chip chip-keyword" data-kw="${escapeHtml(k)}">${escapeHtml(k)}</button>`
+          `<button type="button" class="chip chip-keyword ui-chip" data-kw="${escapeHtml(k)}">${escapeHtml(k)}</button>`
       )
       .join("");
 
@@ -969,8 +969,8 @@
 
     const isKnown = card.status === "known";
     const statusAction = isKnown
-      ? `<button type="button" class="btn btn-secondary btn-block" id="detail-status-btn" data-next="learning">Mark as learning</button>`
-      : `<button type="button" class="btn btn-primary btn-block" id="detail-status-btn" data-next="known">Mark as known</button>`;
+      ? `<button type="button" class="btn btn-secondary btn-block ui-btn ui-btn-ghost" id="detail-status-btn" data-next="learning">Mark as learning</button>`
+      : `<button type="button" class="btn btn-primary btn-block ui-btn" id="detail-status-btn" data-next="known">Mark as known</button>`;
 
     const audioLabel = card.audio ? "Play audio" : "Play pronunciation";
     const glyphHtml = hanziGlyphButtons(card.hanzi, selected);
