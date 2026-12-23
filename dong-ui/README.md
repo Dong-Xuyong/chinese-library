@@ -4,8 +4,8 @@ CloudCLI-inspired shared theme for Dong's GitHub Pages apps (original code; not 
 
 ## Files
 
-- `theme.css` — HSL tokens, light/dark (`html.dark`), glass/card utilities, theme toggle styles
-- `theme.js` — `localStorage` key `dong-ui-theme`, system fallback, meta theme-color
+- `theme.css` — HSL/hex tokens, light/dark (`html.dark`), glass/card/chip/button/topbar primitives
+- `theme.js` — `localStorage` key `dong-ui-theme`, cross-tab `storage` sync, system fallback, meta theme-color (theme toggle lives in the Hub only)
 
 ## Drop-in
 

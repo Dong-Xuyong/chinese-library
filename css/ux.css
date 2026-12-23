@@ -1,4 +1,4 @@
-/* Study shortcuts — same kit tokens as the rest of the shell. */
+/* Study shortcuts & fullscreen focus — canonical dong-ui tokens */
 
 html,
 body,
@@ -8,54 +8,83 @@ body,
   overscroll-behavior-x: none;
 }
 
+/* Unified practice toolbar row (Audio toggle + Full screen) */
+.study-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
 .ux-bar {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .ux-toggle,
 .ux-continue {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--dx-border, var(--ink-line));
-  border-radius: var(--dx-radius, 16px);
-  background: var(--dx-card, var(--ink-elevated));
-  box-shadow: var(--dx-shadow, none);
-  color: var(--dx-text, var(--paper));
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+  color: var(--paper);
   font: inherit;
-  font-weight: 650;
+  font-size: 0.86rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
+}
+
+.ux-toggle:hover,
+.ux-continue:hover {
+  border-color: var(--app-accent-border);
 }
 
 .ux-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 14px;
+  gap: 10px;
+  padding: 0 12px;
   text-align: left;
+  min-width: 0;
+}
+
+.ux-toggle > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ux-toggle-state {
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 28px;
+  min-width: 40px;
+  min-height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0 10px;
-  border-radius: 999px;
-  background: var(--dx-accent-soft, var(--accent-soft));
-  color: var(--dx-accent, var(--accent));
-  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--app-accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .ux-toggle[aria-pressed="false"] .ux-toggle-state {
-  background: transparent;
-  color: var(--dx-muted, var(--paper-muted));
-  box-shadow: inset 0 0 0 1px var(--dx-border, var(--ink-line));
+  background: hsl(var(--secondary));
+  color: var(--paper-muted);
+  box-shadow: inset 0 0 0 1px var(--surface-border);
 }
 
 .ux-continue {
@@ -64,6 +93,7 @@ body,
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
+  border-radius: var(--radius);
   text-align: left;
 }
 
@@ -74,14 +104,15 @@ body,
 .ux-continue small {
   display: block;
   margin-bottom: 2px;
-  color: var(--dx-muted, var(--paper-muted));
-  font-size: 0.72rem;
-  font-weight: 650;
+  color: var(--paper-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .ux-continue strong {
   display: block;
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 650;
 }
 
@@ -92,22 +123,22 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--dx-accent, var(--accent));
+  color: var(--accent);
   font-size: 1.25rem;
 }
 
 .ux-toggle:focus-visible,
 .ux-continue:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring, 0 0 0 3px var(--dx-accent-soft));
+  box-shadow: var(--focus-ring);
 }
 
 .ux-keys {
   margin: 0;
   text-align: center;
-  color: var(--dx-muted, var(--paper-muted));
-  font-size: 0.75rem;
-  line-height: 1.4;
+  color: var(--paper-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
 }
 
 #view-study,
@@ -135,7 +166,7 @@ body,
 }
 
 #flashcard.ux-up {
-  border-color: var(--dx-accent, var(--accent));
+  border-color: var(--accent);
 }
 
 .ux-swipe-label {
@@ -149,12 +180,13 @@ body,
   min-width: 44px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--dx-border, var(--ink-line));
-  border-radius: 999px;
-  background: var(--dx-card-solid, #fff);
-  color: var(--dx-text, var(--paper));
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill);
+  background: hsl(var(--card));
+  color: var(--paper);
   font-size: 0.8125rem;
   font-weight: 700;
+  box-shadow: var(--shadow-sm);
   pointer-events: none;
   transform: translateX(-50%);
 }
@@ -175,8 +207,8 @@ body,
 
 .ux-swipe-label.is-move,
 .ux-swipe-label.is-reveal {
-  color: var(--dx-accent, var(--accent));
-  border-color: var(--dx-accent, var(--accent));
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -191,28 +223,23 @@ body,
   }
 }
 
-/* Practice full screen. Same control as the Study app: a labeled button that
-   uses the Fullscreen API and keeps a CSS focus layout when that API is missing. */
-.study-tools {
-  display: flex;
-  justify-content: flex-end;
-  min-height: 44px;
-}
-
 .study-fullscreen-btn {
+  flex: none;
   width: auto;
   min-width: 44px;
   min-height: 44px;
   height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--dx-border, var(--ink-line));
-  border-radius: var(--dx-radius-sm, 10px);
-  background: var(--dx-card-solid, #fff);
-  color: var(--dx-text, var(--paper));
+  padding: 0 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card));
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -220,38 +247,29 @@ body,
 }
 
 .study-fullscreen-btn:hover {
-  background: var(--dx-accent-soft, hsl(224 76% 48% / 0.12));
+  background: hsl(var(--secondary));
+  border-color: var(--app-accent-border);
 }
 
 .study-fullscreen-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .study-fullscreen-btn:focus-visible {
-  outline: 2px solid var(--dx-accent, var(--accent));
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
-html.dark .study-fullscreen-btn {
-  background: var(--dx-card-solid, #1f1f1f);
-  color: var(--dx-text, #efeeec);
-}
-
-/* Practice focus: progress, card, and grade buttons fill the screen. */
+/* Practice focus: progress, card, and controls fill the screen cleanly. */
 .practice-focus-exit {
   display: none;
 }
 
 html.practice-focus,
 html.practice-focus body {
-  background-color: var(--dx-bg, var(--bg-hex, #f6f4ef));
+  background-color: var(--bg-hex, hsl(var(--background)));
   overflow: hidden;
   overflow-anchor: none;
-}
-
-html.dark.practice-focus,
-html.dark.practice-focus body {
-  background-color: var(--dx-bg, #141414);
 }
 
 html.practice-focus body {
@@ -278,9 +296,11 @@ html.practice-focus .app-shell {
   padding-bottom: 0;
 }
 
-html.practice-focus .dx-header,
+html.practice-focus .dong-topbar,
+html.practice-focus #topbar,
 html.practice-focus .tab-bar,
 html.practice-focus #connect,
+html.practice-focus .study-tools,
 html.practice-focus #ux-bar,
 html.practice-focus #study-filters,
 html.practice-focus .ux-keys {
@@ -292,38 +312,29 @@ html.practice-focus .main {
 }
 
 html.practice-focus .view-study {
-  gap: 8px;
+  gap: 10px;
+  max-width: none;
   overflow-anchor: none;
   padding:
-    env(safe-area-inset-top, 0px)
-    max(12px, env(safe-area-inset-right, 0px))
-    0
-    max(12px, env(safe-area-inset-left, 0px));
+    max(10px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
   overflow: hidden;
-}
-
-html.practice-focus .study-tools {
-  flex: 0 0 auto;
-  min-height: 44px;
 }
 
 html.practice-focus .study-fullscreen-btn {
   position: fixed;
   z-index: 60;
-  top: env(safe-area-inset-top, 0px);
-  right: env(safe-area-inset-right, 0px);
-  margin: 8px;
-  background: var(--dx-card-solid, #fff);
-}
-
-html.dark.practice-focus .study-fullscreen-btn {
-  background: var(--dx-card-solid, #1f1f1f);
-  color: var(--dx-text, #efeeec);
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  margin: 0;
+  background: hsl(var(--card));
 }
 
 html.practice-focus .study-session {
   flex: 1 1 auto;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   max-width: 720px;
   min-height: 0;
@@ -338,23 +349,16 @@ html.practice-focus .study-session:has(#btn-reveal:not([hidden])) {
 
 html.practice-focus .study-progress-wrap {
   flex: 0 0 auto;
-  margin-inline: -12px;
-  padding: 0 12px 6px;
+  padding: 0 0 6px;
   border: 0;
   border-radius: 0;
-  background: var(--dx-bg, #f6f4ef);
+  background: transparent;
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-html.dark.practice-focus .study-progress-wrap {
-  background: var(--dx-bg, #141414);
 }
 
 html.practice-focus .practice-session-row {
   min-height: 44px;
-  padding-right: 48px;
+  padding-right: 132px;
 }
 
 html.practice-focus .study-widen {
@@ -389,8 +393,8 @@ html.practice-focus .flashcard:not(.is-flipped) .flashcard-front {
 html.practice-focus .practice-focus-exit {
   position: fixed;
   z-index: 60;
-  top: env(safe-area-inset-top, 0px);
-  right: env(safe-area-inset-right, 0px);
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -400,32 +404,25 @@ html.practice-focus .practice-focus-exit {
   min-height: 44px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--dx-border, #e2e0d9);
-  border-radius: 999px;
-  background: var(--dx-card-solid, #fff);
-  color: var(--dx-text, #0d0b08);
-  box-shadow: none;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill);
+  background: hsl(var(--card));
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   touch-action: manipulation;
 }
 
-html.dark.practice-focus .practice-focus-exit {
-  border-color: var(--dx-border, #2b2b2b);
-  background: var(--dx-card-solid, #1f1f1f);
-  color: var(--dx-text, #efeeec);
-}
-
 html.practice-focus .practice-focus-exit:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring, 0 0 0 3px var(--dx-accent-soft));
+  box-shadow: var(--focus-ring);
 }
 
 html.practice-focus .practice-focus-exit:active {
   transform: scale(0.96);
 }
 
-html.practice-focus .study-actions,
-html.dark.practice-focus .study-actions {
+html.practice-focus .study-actions {
   display: none !important;
   position: static;
   padding: 0;
@@ -438,19 +435,14 @@ html.practice-focus #btn-reveal:not([hidden]) {
   z-index: 40;
   left: 0;
   right: 0;
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   display: block;
-  width: min(720px, calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px))));
+  width: min(720px, calc(100% - 32px));
   margin-inline: auto;
 }
 
 @media (max-width: 400px) {
   html.practice-focus .flashcard {
-    padding: 16px 12px;
-  }
-
-  html.practice-focus .btn-rate {
-    min-height: 52px;
-    padding: 6px 2px;
+    padding: 16px 14px;
   }
 }
