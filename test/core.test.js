@@ -980,6 +980,8 @@ test("answer screen grades Good without a Good button", () => {
   assert.match(ux, /gradeGood\(/);
   assert.match(ux, /Cards\.rate\("good"\)/);
   assert.doesNotMatch(ux, /grade\("btn-good"\)/);
+  assert.match(ux, /preferNativeScroll/);
+  assert.match(ux, /if \(faceUp\(\)\) return true;/);
 });
 
 test("dong-ui topbar chrome omits theme toggle and keeps cache-busted assets", () => {

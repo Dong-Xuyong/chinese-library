@@ -147,6 +147,12 @@ body,
   overscroll-behavior: contain;
 }
 
+#flashcard {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 #flashcard .flashcard-origins,
 #flashcard .flashcard-char-panel {
   touch-action: pan-y;
@@ -371,8 +377,15 @@ html.practice-focus .study-widen {
 html.practice-focus .flashcard {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   justify-content: flex-start;
+  scroll-padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+html.practice-focus .flashcard.is-flipped {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 html.practice-focus .flashcard-front,
