@@ -659,11 +659,33 @@
     }
   }
 
+  function flashcardNode() {
+    return document.getElementById("flashcard");
+  }
+
+  function cardOverflows(card) {
+    if (!card) return false;
+    return card.scrollHeight - card.clientHeight > 2;
+  }
+
+  function preferNativeScroll(dy) {
+    var card = flashcardNode();
+    // Finger moving down (dy > 0) is always a scroll/rubber-band. On a flipped
+    // or overflowing card, finger moving up must also scroll so tall answers
+    // such as 究竟 can reach Components. Swipe-up-to-reveal stays available
+    // only on a short, unflipped front.
+    if (dy > 0) return true;
+    if (faceUp()) return true;
+    if (cardOverflows(card)) return true;
+    return false;
+  }
+
   function scrollSnapshot() {
     var nodes = [
       document.scrollingElement,
       document.getElementById("view-study"),
       document.getElementById("view-root"),
+      flashcardNode(),
     ];
     var saved = [];
     for (var i = 0; i < nodes.length; i++) {
@@ -782,12 +804,12 @@
     var distanceY = Math.abs(pointer.dy);
     if (!pointer.claimed && !pointer.scroll) {
       if (distanceX < 8 && distanceY < 8) return;
-      if (distanceY > distanceX && pointer.dy > 0) {
+      if (distanceY > distanceX && preferNativeScroll(pointer.dy)) {
         pointer.scroll = true;
         return;
       }
       pointer.claimed = true;
-      var card = document.getElementById("flashcard");
+      var card = flashcardNode();
       if (card && card.setPointerCapture) {
         try {
           card.setPointerCapture(event.pointerId);

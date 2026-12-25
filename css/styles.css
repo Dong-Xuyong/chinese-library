@@ -2106,10 +2106,15 @@ html.dark .tone-0 { color: #b0aaa2; }
 .study-session .flashcard {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   justify-content: flex-start;
+}
+
+.study-session .flashcard.is-flipped {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
 .study-session .flashcard:not(.is-flipped) .flashcard-front {
