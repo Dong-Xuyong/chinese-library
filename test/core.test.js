@@ -987,7 +987,8 @@ test("answer screen grades Good without a Good button", () => {
 test("dong-ui topbar chrome omits theme toggle and keeps cache-busted assets", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(html, /class="dong-topbar nav-glass"/);
-  assert.match(html, /href="https:\/\/dong-xuyong\.github\.io\/"[\s\S]*?(?:←|&larr;)[\s\S]*?Hub/);
+  assert.match(html, /id="topbar-title"[\s\S]*href="https:\/\/dong-xuyong\.github\.io\/"/);
+  assert.doesNotMatch(html, /← Hub|&larr; Hub/);
   assert.doesNotMatch(html, /dong-theme-toggle/);
   assert.doesNotMatch(html, /data-dong-theme-toggle/);
   assert.doesNotMatch(html, /\/ui\/shell\.css/);
@@ -1080,5 +1081,55 @@ test("dong-ui/theme.js follows dong-ui-theme localStorage, prefers-color-scheme,
   systemDark.ctx.localStorage.setItem("dong-ui-theme", "dark");
   systemDark.fireStorage("dong-ui-theme", "dark");
   assert.equal(systemDark.isDark(), true);
+});
+
+test("every character has a mnemonic, meaning emoji, and component emojis", () => {
+  const chars = JSON.parse(fs.readFileSync(path.join(root, "data/characters.json"), "utf8")).characters;
+  const memory = JSON.parse(fs.readFileSync(path.join(root, "data/character-memory.json"), "utf8")).characters;
+  const keys = Object.keys(chars);
+  assert.equal(keys.length, 3563);
+  let mnemonics = 0;
+  let meaningEmojis = 0;
+  let componentEmojis = 0;
+  for (const ch of keys) {
+    const rec = memory[ch];
+    assert.ok(rec, `missing memory record for ${ch}`);
+    assert.ok(String(rec.mnemonic || "").trim(), `missing mnemonic for ${ch}`);
+    assert.match(String(rec.mnemonicLabel || ""), /etymology/i);
+    assert.ok(String(rec.meaningEmoji || "").trim(), `missing meaning emoji for ${ch}`);
+    mnemonics += 1;
+    meaningEmojis += 1;
+    const parts = (chars[ch].composition && chars[ch].composition.parts) || [];
+    const glyphs = parts.map((p) => p.char).filter(Boolean);
+    const needed = glyphs.length ? glyphs : [ch];
+    for (const glyph of needed) {
+      assert.ok(rec.partEmojis && rec.partEmojis[glyph], `missing component emoji for ${ch} / ${glyph}`);
+    }
+    componentEmojis += 1;
+  }
+  assert.equal(mnemonics, 3563);
+  assert.equal(meaningEmojis, 3563);
+  assert.equal(componentEmojis, 3563);
+  assert.match(memory["查"].mnemonic, /wooden stakes/);
+  assert.match(memory["查"].mnemonic, /check/);
+  assert.equal(memory["查"].meaningEmoji, "🔍");
+  assert.equal(memory["查"].partEmojis["木"], "🪵");
+  assert.equal(memory["查"].partEmojis["旦"], "🌅");
+  assert.ok(memory["查"].originPoints.length >= 2);
+  assert.ok(memory["查"].historyPoints.length >= 1);
+});
+
+test("character detail view labels mnemonics as a memory aid and uses short points", () => {
+  const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  assert.match(app, /character-memory\.json/);
+  assert.match(app, /Memory aid/);
+  assert.match(app, /memory-aid/);
+  assert.match(app, /structurePoints/);
+  assert.match(app, /originPoints/);
+  assert.match(app, /historyPoints/);
+  assert.match(app, /meaningEmoji/);
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /css\/styles\.css\?v=40/);
+  assert.match(html, /js\/app\.js\?v=28/);
 });
 
