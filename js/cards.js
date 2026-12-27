@@ -650,7 +650,10 @@
         e.preventDefault();
         e.stopPropagation();
         var ch = btn.getAttribute('data-char') || '';
-        ensureCharactersLoaded(function () {
+        var load = global.App && typeof global.App.ensureCharacterSheetData === 'function'
+          ? global.App.ensureCharacterSheetData()
+          : Promise.resolve();
+        load.then(function () {
           if (global.App && typeof global.App.openCharacterOrigin === 'function') {
             global.App.openCharacterOrigin(ch);
           }

@@ -766,18 +766,11 @@ def build_one(char: str, entry: dict, chars: dict) -> dict:
 
 
 def main() -> int:
-    data = json.loads(CHARACTERS.read_text(encoding="utf-8"))
-    chars = data.get("characters") or {}
-    memory = {ch: build_one(ch, entry, chars) for ch, entry in chars.items()}
-    payload = {
-        "generatedFrom": "data/characters.json",
-        "count": len(memory),
-        "note": "Mnemonics are memory aids, not etymology. Origin and history points are shortened from characters.json and left empty when the source text is empty.",
-        "characters": memory,
-    }
-    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {OUT} ({len(memory)} characters)")
-    return 0
+    raise SystemExit(
+        "Refusing to generate templated mnemonics. "
+        "Authored batches live in data/mnemonic-batches/; "
+        "run python3 build/assemble_character_memory.py instead."
+    )
 
 
 if __name__ == "__main__":
