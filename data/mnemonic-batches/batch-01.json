@@ -1,0 +1,1502 @@
+{
+  "一": {
+    "mnemonic": "A lone tally scratched on wood: one line, nothing more. That single stroke is 一 yī, the number one.",
+    "meaningEmoji": "1️⃣",
+    "highlights": [
+      "tally",
+      "stroke",
+      "one"
+    ],
+    "displayMeaning": "one"
+  },
+  "乙": {
+    "mnemonic": "After 甲 comes the hooked second stem in the old cycle. 乙 yǐ is the second of the ten Heavenly Stems.",
+    "meaningEmoji": "2️⃣",
+    "highlights": [
+      "second",
+      "Heavenly Stems",
+      "hooked"
+    ],
+    "displayMeaning": "second of the ten Heavenly Stems"
+  },
+  "二": {
+    "mnemonic": "Two parallel bars, one stacked over the other, make a pair. 二 èr is simply two.",
+    "meaningEmoji": "2️⃣",
+    "highlights": [
+      "parallel",
+      "pair",
+      "two"
+    ],
+    "displayMeaning": "two"
+  },
+  "十": {
+    "mnemonic": "A vertical stroke crosses a horizontal one, like a finished tally. 十 shí is ten, a complete count.",
+    "meaningEmoji": "🔟",
+    "highlights": [
+      "crosses",
+      "ten",
+      "complete"
+    ],
+    "displayMeaning": "ten"
+  },
+  "丁": {
+    "mnemonic": "A nail with a flat head and a short shaft. 丁 dīng is a nail, an adult man, and the fourth Heavenly Stem; Ding is also a surname.",
+    "meaningEmoji": "📌",
+    "highlights": [
+      "nail",
+      "adult man",
+      "Heavenly Stem"
+    ],
+    "displayMeaning": "nail; man; fourth Heavenly Stem"
+  },
+  "厂": {
+    "mnemonic": "An open shed: a roof and one wall, goods stacked in the yard. In simplified Chinese 厂 chǎng is a factory or yard.",
+    "meaningEmoji": "🏭",
+    "highlights": [
+      "shed",
+      "factory",
+      "yard"
+    ],
+    "displayMeaning": "factory; yard"
+  },
+  "七": {
+    "mnemonic": "A bent stroke that once looked like a cut mark across a stick. Today 七 qī is the number seven.",
+    "meaningEmoji": "7️⃣",
+    "highlights": [
+      "cut",
+      "seven",
+      "bent"
+    ],
+    "displayMeaning": "seven"
+  },
+  "卜": {
+    "mnemonic": "A vertical crack with a short tick, like a heated bone splitting. 卜 bǔ means divination; Bu is also a surname.",
+    "meaningEmoji": "🔮",
+    "highlights": [
+      "crack",
+      "divination",
+      "surname"
+    ],
+    "displayMeaning": "divination; surname Bu"
+  },
+  "八": {
+    "mnemonic": "Two strokes lean apart, as if a stick were split. 八 bā is eight, and the same parting shape shows up in 分.",
+    "meaningEmoji": "8️⃣",
+    "highlights": [
+      "split",
+      "eight",
+      "parting"
+    ],
+    "displayMeaning": "eight"
+  },
+  "人": {
+    "mnemonic": "A side-view walker: two legs, one stride. 人 rén is a person, people, a human being.",
+    "meaningEmoji": "🧍",
+    "highlights": [
+      "walker",
+      "person",
+      "human"
+    ],
+    "displayMeaning": "person; people; human"
+  },
+  "入": {
+    "mnemonic": "A pointed wedge sliding into a doorway. 入 rù means to enter, to go in, and income in 收入.",
+    "meaningEmoji": "🚪",
+    "highlights": [
+      "wedge",
+      "enter",
+      "income"
+    ],
+    "displayMeaning": "to enter; to go into; income"
+  },
+  "儿": {
+    "mnemonic": "Two small legs left from the old child graph 兒. 儿 ér is a child or son, and the -r suffix in 花儿.",
+    "meaningEmoji": "🧒",
+    "highlights": [
+      "legs",
+      "child",
+      "son"
+    ],
+    "displayMeaning": "child; son; suffix -r"
+  },
+  "匕": {
+    "mnemonic": "A hooked spoon, or a short dagger with the same curve. 匕 bǐ names a ladle and a dagger.",
+    "meaningEmoji": "🥄",
+    "highlights": [
+      "ladle",
+      "dagger",
+      "hooked"
+    ],
+    "displayMeaning": "dagger; ladle"
+  },
+  "几": {
+    "mnemonic": "A low table on two legs. 几 jī is that small table; jǐ asks how many, or means a few.",
+    "meaningEmoji": "🪑",
+    "highlights": [
+      "table",
+      "how many",
+      "few"
+    ],
+    "displayMeaning": "which; some; a few; small table"
+  },
+  "九": {
+    "mnemonic": "A hooked stroke curls like a bent finger counting the last single digit. 九 jiǔ is nine.",
+    "meaningEmoji": "9️⃣",
+    "highlights": [
+      "hooked stroke",
+      "bent finger",
+      "nine"
+    ],
+    "displayMeaning": "nine"
+  },
+  "刁": {
+    "mnemonic": "A rising tick on a knife-like hook, a sly little graph. 刁 diāo means tricky or cunning; Diao is also a surname.",
+    "meaningEmoji": "🦊",
+    "highlights": [
+      "tricky",
+      "cunning",
+      "surname"
+    ],
+    "displayMeaning": "tricky; cunning; surname Diao"
+  },
+  "了": {
+    "mnemonic": "The action is over; the knot of the stroke is tied. 了 le marks a completed action, and liǎo means to finish.",
+    "meaningEmoji": "✅",
+    "highlights": [
+      "completed",
+      "finish",
+      "action"
+    ],
+    "displayMeaning": "completed-action particle; to finish"
+  },
+  "刀": {
+    "mnemonic": "A curved blade with a short handle stroke. 刀 dāo is a knife; Dao is also a surname.",
+    "meaningEmoji": "🔪",
+    "highlights": [
+      "blade",
+      "knife",
+      "surname"
+    ],
+    "displayMeaning": "knife; surname Dao"
+  },
+  "力": {
+    "mnemonic": "A straining arm, or a plow under load. 力 lì is strength, power, force, and ability.",
+    "meaningEmoji": "💪",
+    "highlights": [
+      "strength",
+      "power",
+      "ability"
+    ],
+    "displayMeaning": "strength; power; force; ability"
+  },
+  "乃": {
+    "mnemonic": "An old curved graph that classical texts use as a connector. 乃 nǎi means then, namely, or your.",
+    "meaningEmoji": "➡️",
+    "highlights": [
+      "then",
+      "namely",
+      "classical"
+    ],
+    "displayMeaning": "then; be; your (classical"
+  },
+  "又": {
+    "mnemonic": "A right hand drawn in three strokes. From that hand, 又 yòu came to mean again, also, and.",
+    "meaningEmoji": "✋",
+    "highlights": [
+      "hand",
+      "again",
+      "also"
+    ],
+    "displayMeaning": "again; also; and"
+  },
+  "三": {
+    "mnemonic": "Three stacked bars, one more than two, scratched as a simple tally. 三 sān is three.",
+    "meaningEmoji": "3️⃣",
+    "highlights": [
+      "stacked",
+      "bars",
+      "three"
+    ],
+    "displayMeaning": "three"
+  },
+  "干": {
+    "mnemonic": "A forked pole standing like a shield. 干 gàn means to do; gān means dry, or a stem.",
+    "meaningEmoji": "🛡️",
+    "highlights": [
+      "shield",
+      "do",
+      "dry"
+    ],
+    "displayMeaning": "to do; stem; dry"
+  },
+  "于": {
+    "mnemonic": "A compact preposition, often matching classical 於. 于 yú means at, to, or than.",
+    "meaningEmoji": "📍",
+    "highlights": [
+      "preposition",
+      "at",
+      "than"
+    ],
+    "displayMeaning": "at; to; than"
+  },
+  "亏": {
+    "mnemonic": "Two 二 on top and a lower piece that comes up short. 亏 kuī means to lose or run a deficit.",
+    "meaningEmoji": "📉",
+    "highlights": [
+      "short",
+      "lose",
+      "deficit"
+    ],
+    "displayMeaning": "to lose; to have a deficit"
+  },
+  "工": {
+    "mnemonic": "A carpenter’s square: top bar, stem, and base. 工 gōng is work, craft, a worker.",
+    "meaningEmoji": "🛠️",
+    "highlights": [
+      "square",
+      "work",
+      "craft"
+    ],
+    "displayMeaning": "work; craft; worker"
+  },
+  "土": {
+    "mnemonic": "A mound of earth sitting on the ground line. 土 tǔ is soil, land, and local earth.",
+    "meaningEmoji": "🌍",
+    "highlights": [
+      "mound",
+      "earth",
+      "soil"
+    ],
+    "displayMeaning": "earth; soil; land; local"
+  },
+  "士": {
+    "mnemonic": "Like 土, but the top stroke is longer, a rank emblem. 士 shì is a scholar, gentleman, or soldier.",
+    "meaningEmoji": "🎓",
+    "highlights": [
+      "scholar",
+      "gentleman",
+      "soldier"
+    ],
+    "displayMeaning": "scholar; gentleman; soldier"
+  },
+  "才": {
+    "mnemonic": "A sprout just breaking soil, new ability showing. 才 cái is talent, and as an adverb only then or just.",
+    "meaningEmoji": "🌱",
+    "highlights": [
+      "sprout",
+      "talent",
+      "just"
+    ],
+    "displayMeaning": "talent; only then; just"
+  },
+  "下": {
+    "mnemonic": "A short mark hanging below a baseline. 下 xià means down, below, to descend.",
+    "meaningEmoji": "⬇️",
+    "highlights": [
+      "below",
+      "down",
+      "descend"
+    ],
+    "displayMeaning": "down; below; descend"
+  },
+  "寸": {
+    "mnemonic": "A small span marked near the wrist. 寸 cùn is the Chinese inch, a unit of length.",
+    "meaningEmoji": "📏",
+    "highlights": [
+      "inch",
+      "length",
+      "span"
+    ],
+    "displayMeaning": "a unit of length; inch"
+  },
+  "大": {
+    "mnemonic": "A person with arms flung wide, taking up space. 大 dà means big, great, large.",
+    "meaningEmoji": "👐",
+    "highlights": [
+      "arms",
+      "big",
+      "large"
+    ],
+    "displayMeaning": "big; great; large"
+  },
+  "丈": {
+    "mnemonic": "Ten 十 plus a hand 又 holding a measuring staff. 丈 zhàng is a length of ten Chinese feet, and husband in 丈夫.",
+    "meaningEmoji": "📐",
+    "highlights": [
+      "staff",
+      "length",
+      "husband"
+    ],
+    "displayMeaning": "unit of length; elder; husband"
+  },
+  "与": {
+    "mnemonic": "Hands meet to share or give, the old sense of 與. The short form 与 yǔ means and, with, or to give.",
+    "meaningEmoji": "🤝",
+    "highlights": [
+      "share",
+      "give",
+      "and"
+    ],
+    "displayMeaning": "and; with; give"
+  },
+  "万": {
+    "mnemonic": "Ten thousand, a myriad. 万 wàn is the short form of 萬, once a scorpion graph borrowed for a huge count.",
+    "meaningEmoji": "🐜",
+    "highlights": [
+      "ten thousand",
+      "myriad"
+    ],
+    "displayMeaning": "ten thousand; myriad"
+  },
+  "上": {
+    "mnemonic": "A mark standing above a baseline, the opposite of 下. 上 shàng means up, above, to ascend.",
+    "meaningEmoji": "⬆️",
+    "highlights": [
+      "above",
+      "up",
+      "ascend"
+    ],
+    "displayMeaning": "up; above; ascend"
+  },
+  "小": {
+    "mnemonic": "Three tiny strokes scatter like grains on a table. 小 xiǎo means small, little.",
+    "meaningEmoji": "🤏",
+    "highlights": [
+      "tiny strokes",
+      "grains",
+      "small",
+      "little"
+    ],
+    "displayMeaning": "small; little"
+  },
+  "口": {
+    "mnemonic": "An open square like a mouth. 口 kǒu is a mouth, an opening, an entrance.",
+    "meaningEmoji": "👄",
+    "highlights": [
+      "mouth",
+      "opening",
+      "entrance"
+    ],
+    "displayMeaning": "mouth; opening; entrance"
+  },
+  "山": {
+    "mnemonic": "Three peaks rise from one base, the outline of high land. 山 shān is a mountain or a hill.",
+    "meaningEmoji": "⛰️",
+    "highlights": [
+      "Three peaks",
+      "high land",
+      "mountain or a hill"
+    ],
+    "displayMeaning": "mountain; hill"
+  },
+  "巾": {
+    "mnemonic": "Cloth hanging from a frame, with one vertical fold. 巾 jīn is a towel or general-purpose cloth.",
+    "meaningEmoji": "🧣",
+    "highlights": [
+      "cloth",
+      "towel",
+      "fold"
+    ],
+    "displayMeaning": "towel; cloth"
+  },
+  "千": {
+    "mnemonic": "Ten 十 with an extra person-like stroke on top. 千 qiān is a thousand, and figuratively many.",
+    "meaningEmoji": "💯",
+    "highlights": [
+      "thousand",
+      "many"
+    ],
+    "displayMeaning": "thousand"
+  },
+  "乞": {
+    "mnemonic": "A bent figure under the hook of 乙, asking for help. 乞 qǐ means to beg.",
+    "meaningEmoji": "🙏",
+    "highlights": [
+      "asking",
+      "beg",
+      "help"
+    ],
+    "displayMeaning": "to beg"
+  },
+  "川": {
+    "mnemonic": "Three flowing strokes like water in a channel. 川 chuān is a river, and a short name for Sichuan.",
+    "meaningEmoji": "🏞️",
+    "highlights": [
+      "river",
+      "flowing",
+      "Sichuan"
+    ],
+    "displayMeaning": "river; short name for Sichuan"
+  },
+  "亿": {
+    "mnemonic": "Count a huge crowd: person 亻 next to hooked 乙. 亿 yì is one hundred million.",
+    "meaningEmoji": "👥",
+    "highlights": [
+      "person",
+      "hundred million",
+      "crowd"
+    ],
+    "displayMeaning": "100 million"
+  },
+  "个": {
+    "mnemonic": "A short popular form of traditional 個. 个 gè is the general measure word, and means an individual.",
+    "meaningEmoji": "🔢",
+    "highlights": [
+      "measure word",
+      "individual",
+      "個"
+    ],
+    "displayMeaning": "general measure word; individual"
+  },
+  "夕": {
+    "mnemonic": "The sky wraps 勹 the last light, a single dot 丶 of sun left. 夕 xī is sunset, dusk.",
+    "meaningEmoji": "🌆",
+    "highlights": [
+      "wraps",
+      "last light",
+      "dusk"
+    ],
+    "displayMeaning": "sunset; dusk"
+  },
+  "久": {
+    "mnemonic": "A figure lingering, as if leaning on a staff. 久 jiǔ means a long time.",
+    "meaningEmoji": "⏳",
+    "highlights": [
+      "lingering",
+      "long time",
+      "staff"
+    ],
+    "displayMeaning": "long time; for a long time"
+  },
+  "么": {
+    "mnemonic": "The short modern form of 麼. 么 me is the unstressed particle in 什么 and 怎么.",
+    "meaningEmoji": "❓",
+    "highlights": [
+      "particle",
+      "什么",
+      "怎么"
+    ],
+    "displayMeaning": "interrogative particle (in 什么, 怎么"
+  },
+  "勺": {
+    "mnemonic": "A wrap 勹 holds one dot 丶 of soup, just enough for a sip. A spoon or ladle is 勺 sháo.",
+    "meaningEmoji": "🥄",
+    "highlights": [
+      "wrap",
+      "dot",
+      "soup",
+      "spoon or ladle"
+    ],
+    "displayMeaning": "spoon; ladle"
+  },
+  "凡": {
+    "mnemonic": "A shallow tray outline, later a word for what is common. 凡 fán means ordinary, and also all or every.",
+    "meaningEmoji": "🍽️",
+    "highlights": [
+      "tray",
+      "ordinary",
+      "every"
+    ],
+    "displayMeaning": "ordinary; all; every"
+  },
+  "丸": {
+    "mnemonic": "Nine 九 with an extra dot, a small round thing. 丸 wán is a ball or pellet.",
+    "meaningEmoji": "⚪",
+    "highlights": [
+      "ball",
+      "pellet"
+    ],
+    "displayMeaning": "ball; pellet"
+  },
+  "及": {
+    "mnemonic": "A hand 又 catching up to a person 人. 及 jí means to reach, and also and / as well as.",
+    "meaningEmoji": "🏃",
+    "highlights": [
+      "hand",
+      "reach",
+      "person"
+    ],
+    "displayMeaning": "reach; and; as well as"
+  },
+  "广": {
+    "mnemonic": "A shelter roof with one side open, a wide hall. 广 guǎng means broad or wide.",
+    "meaningEmoji": "🏛️",
+    "highlights": [
+      "shelter",
+      "broad",
+      "wide"
+    ],
+    "displayMeaning": "broad; wide"
+  },
+  "亡": {
+    "mnemonic": "A lid 亠 over a missing body: someone gone. 亡 wáng means to die or to lose.",
+    "meaningEmoji": "💀",
+    "highlights": [
+      "gone",
+      "die",
+      "lose"
+    ],
+    "displayMeaning": "to die; to lose"
+  },
+  "门": {
+    "mnemonic": "A simplified gate outline, once the double leaves of 門. 门 mén is a door or gate, and a school of thought.",
+    "meaningEmoji": "🚪",
+    "highlights": [
+      "gate",
+      "door",
+      "school"
+    ],
+    "displayMeaning": "door; gate; school of thought"
+  },
+  "丫": {
+    "mnemonic": "A forked stick shaped like a Y. 丫 yā is a fork or bifurcation, and girl in 丫头.",
+    "meaningEmoji": "🌿",
+    "highlights": [
+      "fork",
+      "bifurcation",
+      "丫头"
+    ],
+    "displayMeaning": "fork; bifurcation; girl (in 丫头"
+  },
+  "义": {
+    "mnemonic": "The old graph 義 joined sheep and 我 for duty. Short 义 yì is righteousness, meaning, and justice.",
+    "meaningEmoji": "⚖️",
+    "highlights": [
+      "righteousness",
+      "meaning",
+      "justice"
+    ],
+    "displayMeaning": "righteousness; meaning; justice"
+  },
+  "之": {
+    "mnemonic": "An old footprint stepping forward, later a linker. 之 zhī is the possessive of, and classically to go.",
+    "meaningEmoji": "👣",
+    "highlights": [
+      "footprint",
+      "of",
+      "go"
+    ],
+    "displayMeaning": "possessive / of; go (classical"
+  },
+  "尸": {
+    "mnemonic": "A figure lies still, crouched and quiet, as if the life has gone. 尸 shī is a corpse, and the body radical.",
+    "meaningEmoji": "🛌",
+    "highlights": [
+      "crouched and quiet",
+      "corpse",
+      "body radical"
+    ],
+    "displayMeaning": "corpse; body radical"
+  },
+  "己": {
+    "mnemonic": "An open-bottom curve, distinct from 已 and 巳. 己 jǐ means oneself, and is the sixth Heavenly Stem.",
+    "meaningEmoji": "🫵",
+    "highlights": [
+      "oneself",
+      "Heavenly Stem",
+      "open"
+    ],
+    "displayMeaning": "oneself; sixth Heavenly Stem"
+  },
+  "已": {
+    "mnemonic": "The same family of curves as 己, used for completion. 已 yǐ means already, or to stop.",
+    "meaningEmoji": "✔️",
+    "highlights": [
+      "already",
+      "stop",
+      "completion"
+    ],
+    "displayMeaning": "already; stop"
+  },
+  "巳": {
+    "mnemonic": "A fully closed curve, last of the three lookalikes. 巳 sì is the sixth earthly branch, the Snake, about 9–11 a.m.",
+    "meaningEmoji": "🐍",
+    "highlights": [
+      "Snake",
+      "earthly branch",
+      "closed"
+    ],
+    "displayMeaning": "6th earthly branch; year of the Snake"
+  },
+  "弓": {
+    "mnemonic": "A curved stave with a string implied. 弓 gōng is a bow; Gong is also a surname.",
+    "meaningEmoji": "🏹",
+    "highlights": [
+      "bow",
+      "stave",
+      "surname"
+    ],
+    "displayMeaning": "bow; surname Gong"
+  },
+  "子": {
+    "mnemonic": "An infant with a large head and small body. 子 zǐ is a child, son, seed, or master.",
+    "meaningEmoji": "👶",
+    "highlights": [
+      "infant",
+      "child",
+      "son"
+    ],
+    "displayMeaning": "child; son; seed; master"
+  },
+  "卫": {
+    "mnemonic": "Stand watch at the gate so no one slips through. 卫 wèi means to guard or defend, and named a Zhou vassal state.",
+    "meaningEmoji": "🛡️",
+    "highlights": [
+      "guard",
+      "defend",
+      "vassal"
+    ],
+    "displayMeaning": "to guard; to defend; Zhou vassal state"
+  },
+  "也": {
+    "mnemonic": "You nod and add one more item to the list: that one also, that one too. 也 yě means also, too.",
+    "meaningEmoji": "➕",
+    "highlights": [
+      "also",
+      "too",
+      "one more item"
+    ],
+    "displayMeaning": "also; too"
+  },
+  "女": {
+    "mnemonic": "A kneeling woman figure from early script. 女 nǚ is a woman, female, or daughter.",
+    "meaningEmoji": "👩",
+    "highlights": [
+      "woman",
+      "female",
+      "daughter"
+    ],
+    "displayMeaning": "woman; female; daughter"
+  },
+  "刃": {
+    "mnemonic": "A knife 刀 with a dot 丶 marking the cutting edge. 刃 rèn is the blade edge, the knife edge.",
+    "meaningEmoji": "🔪",
+    "highlights": [
+      "A knife",
+      "cutting edge",
+      "blade edge"
+    ],
+    "displayMeaning": "blade edge; knife edge"
+  },
+  "飞": {
+    "mnemonic": "Wings spread and the bird lifts off the ground. 飞 fēi is to fly, and to move swiftly.",
+    "meaningEmoji": "🕊️",
+    "highlights": [
+      "Wings spread",
+      "to fly",
+      "swiftly"
+    ],
+    "displayMeaning": "to fly; swiftly"
+  },
+  "习": {
+    "mnemonic": "Birds practicing flight, then study. 习 xí means practice, habit, and study, simplified from 習.",
+    "meaningEmoji": "🪽",
+    "highlights": [
+      "practice",
+      "habit",
+      "study"
+    ],
+    "displayMeaning": "practice; habit; study"
+  },
+  "叉": {
+    "mnemonic": "A hand 又 with a crossing dot, like tines. 叉 chā is a fork or pitchfork.",
+    "meaningEmoji": "🍴",
+    "highlights": [
+      "hand",
+      "fork",
+      "pitchfork"
+    ],
+    "displayMeaning": "fork; pitchfork"
+  },
+  "马": {
+    "mnemonic": "Mane, legs, and eye once showed a horse in 馬. 马 mǎ is a horse, and the horse radical.",
+    "meaningEmoji": "🐴",
+    "highlights": [
+      "horse",
+      "Mane",
+      "radical"
+    ],
+    "displayMeaning": "horse"
+  },
+  "乡": {
+    "mnemonic": "The countryside beyond the city. 乡 xiāng is the country, simplified from 鄉.",
+    "meaningEmoji": "🌾",
+    "highlights": [
+      "countryside",
+      "country"
+    ],
+    "displayMeaning": "countryside; country"
+  },
+  "丰": {
+    "mnemonic": "Three 三 crossed by a vertical stroke, a full plant. 丰 fēng means luxuriant, abundant.",
+    "meaningEmoji": "🌿",
+    "highlights": [
+      "abundant",
+      "luxuriant",
+      "plant"
+    ],
+    "displayMeaning": "luxuriant; abundant"
+  },
+  "王": {
+    "mnemonic": "Three horizontal realms linked by one vertical stroke. 王 wáng is a king or ruler.",
+    "meaningEmoji": "👑",
+    "highlights": [
+      "king",
+      "ruler",
+      "realms"
+    ],
+    "displayMeaning": "king; ruler"
+  },
+  "开": {
+    "mnemonic": "Two hands opening a latch, from traditional 開. 开 kāi means to open, start, or turn on.",
+    "meaningEmoji": "🔓",
+    "highlights": [
+      "open",
+      "start",
+      "latch"
+    ],
+    "displayMeaning": "open; start; turn on"
+  },
+  "井": {
+    "mnemonic": "A hash-shaped well curb seen from above. 井 jǐng is a well or a mine shaft.",
+    "meaningEmoji": "🕳️",
+    "highlights": [
+      "well",
+      "curb",
+      "shaft"
+    ],
+    "displayMeaning": "well; mine shaft"
+  },
+  "天": {
+    "mnemonic": "A person 大 with a line above the head: the sky. 天 tiān is heaven, and a day.",
+    "meaningEmoji": "🌌",
+    "highlights": [
+      "sky",
+      "day",
+      "head"
+    ],
+    "displayMeaning": "sky; day; heaven"
+  },
+  "夫": {
+    "mnemonic": "An adult man marked with a hairpin stroke on 大. 夫 fū is a husband, a man, a laborer.",
+    "meaningEmoji": "👨",
+    "highlights": [
+      "husband",
+      "man",
+      "hairpin"
+    ],
+    "displayMeaning": "man; husband; manual worker"
+  },
+  "元": {
+    "mnemonic": "A person 儿 with marks on the head, the foremost part. 元 yuán means first, origin, and a yuan.",
+    "meaningEmoji": "🥇",
+    "highlights": [
+      "first",
+      "origin",
+      "yuan"
+    ],
+    "displayMeaning": "first; primary; origin; yuan"
+  },
+  "无": {
+    "mnemonic": "Where 有 says have, 无 says the opposite. 无 wú means not have, without, nothing.",
+    "meaningEmoji": "🚫",
+    "highlights": [
+      "not have",
+      "without",
+      "nothing"
+    ],
+    "displayMeaning": "not have; without; nothing"
+  },
+  "云": {
+    "mnemonic": "Swirling vapor in the sky; classical texts also use it for say. 云 yún is a cloud.",
+    "meaningEmoji": "☁️",
+    "highlights": [
+      "cloud",
+      "vapor",
+      "say"
+    ],
+    "displayMeaning": "cloud; say (classical"
+  },
+  "专": {
+    "mnemonic": "A spindle once stood for focused work in 專. 专 zhuān means specialized, exclusive.",
+    "meaningEmoji": "🎯",
+    "highlights": [
+      "specialized",
+      "exclusive",
+      "focused"
+    ],
+    "displayMeaning": "specialized; exclusive"
+  },
+  "丐": {
+    "mnemonic": "A figure under 下, asking from below. 丐 gài means to beg for alms; a beggar.",
+    "meaningEmoji": "🥣",
+    "highlights": [
+      "beg",
+      "alms",
+      "beggar"
+    ],
+    "displayMeaning": "to beg for alms; beggar"
+  },
+  "扎": {
+    "mnemonic": "A hooked hand 扌 pushes a point into cloth or skin. 扎 zhā means to prick or stick into.",
+    "meaningEmoji": "📍",
+    "highlights": [
+      "hand",
+      "prick",
+      "stick"
+    ],
+    "displayMeaning": "to prick; to stick into"
+  },
+  "艺": {
+    "mnemonic": "Planting under grass 艹 grew into cultivated skill. 艺 yì is art, skill, craft.",
+    "meaningEmoji": "🎨",
+    "highlights": [
+      "art",
+      "skill",
+      "craft"
+    ],
+    "displayMeaning": "art; skill; craft"
+  },
+  "木": {
+    "mnemonic": "A tree with trunk, branches, and roots. 木 mù is wood or a tree; Mu is also a surname, and 木 is the wood radical.",
+    "meaningEmoji": "🌳",
+    "highlights": [
+      "tree",
+      "wood",
+      "radical"
+    ],
+    "displayMeaning": "wood; tree; surname Mu"
+  },
+  "五": {
+    "mnemonic": "Two 二 bars crossed in the middle make the count after four. Five is 五 wǔ.",
+    "meaningEmoji": "5️⃣",
+    "highlights": [
+      "Two",
+      "crossed",
+      "Five"
+    ],
+    "displayMeaning": "five"
+  },
+  "支": {
+    "mnemonic": "A hand 又 holding a branch. 支 zhī is a branch, to support, to pay out, and a classifier for rods.",
+    "meaningEmoji": "🌿",
+    "highlights": [
+      "branch",
+      "support",
+      "hand"
+    ],
+    "displayMeaning": "branch; to support; to pay out"
+  },
+  "厅": {
+    "mnemonic": "A wide shelter 厂 with 丁 inside, a room for gathering. 厅 tīng is a hall or living room.",
+    "meaningEmoji": "🛋️",
+    "highlights": [
+      "hall",
+      "living room",
+      "shelter"
+    ],
+    "displayMeaning": "hall; living room"
+  },
+  "不": {
+    "mnemonic": "A hand waves the offer away: not this, no thanks. The short refusal 不 bù means not, no.",
+    "meaningEmoji": "❌",
+    "highlights": [
+      "not this",
+      "no thanks",
+      "refusal"
+    ],
+    "displayMeaning": "not; no"
+  },
+  "犬": {
+    "mnemonic": "A big 大 shape with a dot 丶 looks like a dog waiting at the gate. 犬 quǎn is a dog.",
+    "meaningEmoji": "🐕",
+    "highlights": [
+      "big",
+      "dot",
+      "dog"
+    ],
+    "displayMeaning": "dog"
+  },
+  "太": {
+    "mnemonic": "Big 大 with an extra mark, pushed past ordinary size. 太 tài means too, extremely, greatest.",
+    "meaningEmoji": "📈",
+    "highlights": [
+      "too",
+      "extremely",
+      "greatest"
+    ],
+    "displayMeaning": "too; extremely; greatest"
+  },
+  "区": {
+    "mnemonic": "An open box 匚 with a mark inside, a bounded plot. 区 qū is an area or district, and to distinguish.",
+    "meaningEmoji": "🗺️",
+    "highlights": [
+      "district",
+      "area",
+      "distinguish"
+    ],
+    "displayMeaning": "area; district; to distinguish"
+  },
+  "历": {
+    "mnemonic": "Effort 力 under a cliff 厂, walking a long path of years. 历 lì is history, a calendar, to experience.",
+    "meaningEmoji": "📅",
+    "highlights": [
+      "history",
+      "calendar",
+      "experience"
+    ],
+    "displayMeaning": "history; calendar; to experience"
+  },
+  "歹": {
+    "mnemonic": "One 一 stroke over dusk 夕, a sign of a bad 歹 night. 歹 dǎi means bad, wicked.",
+    "meaningEmoji": "☠️",
+    "highlights": [
+      "One",
+      "dusk",
+      "wicked"
+    ],
+    "displayMeaning": "bad; wicked"
+  },
+  "友": {
+    "mnemonic": "One hand 又 meets another hand 又, and the two work together. A friend is 友 yǒu.",
+    "meaningEmoji": "🤝",
+    "highlights": [
+      "hand",
+      "together",
+      "friend"
+    ],
+    "displayMeaning": "friend"
+  },
+  "尤": {
+    "mnemonic": "A hand with an extra mark, something unusual. 尤 yóu means especially, outstanding, or a fault.",
+    "meaningEmoji": "⭐",
+    "highlights": [
+      "especially",
+      "outstanding",
+      "fault"
+    ],
+    "displayMeaning": "especially; fault; outstanding"
+  },
+  "匹": {
+    "mnemonic": "A hide enclosure 匸 with 儿 inside. 匹 pǐ means matching or comparable, and measures horses.",
+    "meaningEmoji": "🐎",
+    "highlights": [
+      "matching",
+      "comparable",
+      "horses"
+    ],
+    "displayMeaning": "matching; comparable; measure for horses"
+  },
+  "车": {
+    "mnemonic": "A cart seen from above, axle and wheels. 车 chē is a vehicle, a car, a wheeled machine.",
+    "meaningEmoji": "🚗",
+    "highlights": [
+      "A cart",
+      "a vehicle",
+      "a car"
+    ],
+    "displayMeaning": "vehicle; car; wheeled machine"
+  },
+  "巨": {
+    "mnemonic": "A carpenter's square opens wider than a doorway. 巨 jù means huge, gigantic.",
+    "meaningEmoji": "🦣",
+    "highlights": [
+      "carpenter's square",
+      "doorway",
+      "huge",
+      "gigantic"
+    ],
+    "displayMeaning": "huge; gigantic"
+  },
+  "牙": {
+    "mnemonic": "Two molars lock together in the old picture of a tooth. The pictured tooth is 牙 yá: tooth, ivory, dental.",
+    "meaningEmoji": "🦷",
+    "highlights": [
+      "Two molars",
+      "lock together",
+      "pictured tooth"
+    ],
+    "displayMeaning": "tooth; ivory; dental"
+  },
+  "屯": {
+    "mnemonic": "A sprout 屮 under a line, growth stored in place. 屯 tún means to station troops or store up.",
+    "meaningEmoji": "🏕️",
+    "highlights": [
+      "station",
+      "store",
+      "sprout"
+    ],
+    "displayMeaning": "to station; to store up"
+  },
+  "戈": {
+    "mnemonic": "A dagger-axe on a long shaft. 戈 gē is a halberd; Ge is also a surname.",
+    "meaningEmoji": "🗡️",
+    "highlights": [
+      "halberd",
+      "dagger-axe",
+      "surname"
+    ],
+    "displayMeaning": "halberd; dagger-axe; surname Ge"
+  },
+  "比": {
+    "mnemonic": "Two ladle-like figures standing side by side. 比 bǐ means to compare, versus, a ratio.",
+    "meaningEmoji": "⚖️",
+    "highlights": [
+      "compare",
+      "versus",
+      "ratio"
+    ],
+    "displayMeaning": "to compare; versus; ratio"
+  },
+  "互": {
+    "mnemonic": "An interlocking crossed frame, each side holding the other. 互 hù means mutual, each other.",
+    "meaningEmoji": "🔄",
+    "highlights": [
+      "mutual",
+      "each other",
+      "interlocking"
+    ],
+    "displayMeaning": "mutual; each other"
+  },
+  "切": {
+    "mnemonic": "Seven 七 cues the sound while a knife 刀 does the work. 切 qiē means to cut or slice; qiè means earnest.",
+    "meaningEmoji": "🔪",
+    "highlights": [
+      "knife",
+      "cut",
+      "earnest"
+    ],
+    "displayMeaning": "to cut; to slice; earnest"
+  },
+  "瓦": {
+    "mnemonic": "A curved clay piece fired for the roof, overlapping the next. A roof tile is 瓦 wǎ.",
+    "meaningEmoji": "🏠",
+    "highlights": [
+      "clay",
+      "roof",
+      "tile"
+    ],
+    "displayMeaning": "roof tile"
+  },
+  "止": {
+    "mnemonic": "A footprint at rest on the path. 止 zhǐ means to stop or cease; the old sense is foot.",
+    "meaningEmoji": "🛑",
+    "highlights": [
+      "footprint",
+      "stop",
+      "cease"
+    ],
+    "displayMeaning": "to stop; to cease; foot (archaic"
+  },
+  "少": {
+    "mnemonic": "Small 小 with an extra slash, even less. 少 shǎo means few or little; shào means young.",
+    "meaningEmoji": "👶",
+    "highlights": [
+      "few",
+      "little",
+      "young"
+    ],
+    "displayMeaning": "few; little; young"
+  },
+  "曰": {
+    "mnemonic": "A speaking mouth 口 with a line inside, as if words leave it. 曰 yuē means to say, to speak.",
+    "meaningEmoji": "🗣️",
+    "highlights": [
+      "mouth",
+      "say",
+      "speak"
+    ],
+    "displayMeaning": "to speak; to say"
+  },
+  "日": {
+    "mnemonic": "A bright disk with a mark in the middle rises over the roof. 日 rì is the sun, a day, and daily.",
+    "meaningEmoji": "☀️",
+    "highlights": [
+      "bright disk",
+      "sun",
+      "day",
+      "daily"
+    ],
+    "displayMeaning": "sun; day; daily"
+  },
+  "中": {
+    "mnemonic": "A shaft driven through a frame, hitting the center. 中 zhōng means middle or center, and China in compounds.",
+    "meaningEmoji": "🎯",
+    "highlights": [
+      "center",
+      "middle",
+      "China"
+    ],
+    "displayMeaning": "middle; center; China (in compounds"
+  },
+  "贝": {
+    "mnemonic": "A cowrie shell with two little legs. 贝 bèi is a shell, once used as money; Bei is also a surname.",
+    "meaningEmoji": "🐚",
+    "highlights": [
+      "shell",
+      "money",
+      "surname"
+    ],
+    "displayMeaning": "shell; cowrie; surname Bei"
+  },
+  "冈": {
+    "mnemonic": "A down-box 冂 with 乂 inside, a raised ridge. 冈 gāng is a ridge or mound.",
+    "meaningEmoji": "🏔️",
+    "highlights": [
+      "ridge",
+      "mound",
+      "raised"
+    ],
+    "displayMeaning": "ridge; mound"
+  },
+  "内": {
+    "mnemonic": "A person 人 stands inside a down box 冂, shut in from the street. Inside, within, and inner are 内 nèi.",
+    "meaningEmoji": "📦",
+    "highlights": [
+      "person",
+      "down box",
+      "Inside"
+    ],
+    "displayMeaning": "inside; within; inner; domestic"
+  },
+  "水": {
+    "mnemonic": "A central stream with ripples on both sides. 水 shuǐ is water, liquid, a river.",
+    "meaningEmoji": "💧",
+    "highlights": [
+      "water",
+      "stream",
+      "ripples"
+    ],
+    "displayMeaning": "water; liquid; river"
+  },
+  "见": {
+    "mnemonic": "An eye over a person, simplified from 見. 见 jiàn means to see, to meet, and an opinion.",
+    "meaningEmoji": "👀",
+    "highlights": [
+      "eye",
+      "see",
+      "meet"
+    ],
+    "displayMeaning": "to see; to meet; opinion"
+  },
+  "午": {
+    "mnemonic": "A pestle-like graph used for midday. 午 wǔ is noon, and the seventh earthly branch.",
+    "meaningEmoji": "🕛",
+    "highlights": [
+      "noon",
+      "earthly branch",
+      "midday"
+    ],
+    "displayMeaning": "noon; 7th earthly branch"
+  },
+  "牛": {
+    "mnemonic": "An ox head with two horns. 牛 niú is an ox, cow, or cattle; slang also says awesome.",
+    "meaningEmoji": "🐂",
+    "highlights": [
+      "ox",
+      "cow",
+      "cattle"
+    ],
+    "displayMeaning": "ox; cow; cattle"
+  },
+  "手": {
+    "mnemonic": "A palm with fingers spread, drawn as a working hand. A hand is 手 shǒu.",
+    "meaningEmoji": "✋",
+    "highlights": [
+      "palm",
+      "fingers",
+      "hand"
+    ],
+    "displayMeaning": "hand"
+  },
+  "气": {
+    "mnemonic": "Curving vapor lines, like breath in cold air. 气 qì is air, gas, breath, and vital energy.",
+    "meaningEmoji": "💨",
+    "highlights": [
+      "air",
+      "breath",
+      "vapor"
+    ],
+    "displayMeaning": "air; gas; breath; vital energy"
+  },
+  "毛": {
+    "mnemonic": "One 一 tuft 乇 of fur 毛 lifts in the wind on a winter coat. Hair and fur are 毛 máo, and Mao is a surname.",
+    "meaningEmoji": "🧶",
+    "highlights": [
+      "tuft",
+      "fur",
+      "Hair",
+      "surname"
+    ],
+    "displayMeaning": "hair; fur; surname Mao"
+  },
+  "壬": {
+    "mnemonic": "A slash 丿 sits over a scholar 士, marking the ninth place in the old cycle. 壬 rén is that Heavenly Stem.",
+    "meaningEmoji": "9️⃣",
+    "highlights": [
+      "slash",
+      "scholar",
+      "Heavenly Stem"
+    ],
+    "displayMeaning": "ninth of the ten Heavenly Stems"
+  },
+  "升": {
+    "mnemonic": "A scoop rising with grain. 升 shēng means to rise or promote, and names a liter.",
+    "meaningEmoji": "📈",
+    "highlights": [
+      "rise",
+      "promote",
+      "liter"
+    ],
+    "displayMeaning": "to rise; to promote; liter"
+  },
+  "夭": {
+    "mnemonic": "A person 大 with a bent top, cut short. 夭 yāo means to die young, prematurely.",
+    "meaningEmoji": "🥀",
+    "highlights": [
+      "die young",
+      "prematurely",
+      "bent"
+    ],
+    "displayMeaning": "to die prematurely"
+  },
+  "长": {
+    "mnemonic": "Long hair or an elongated form, from 長. 长 cháng means long; zhǎng means to grow, or an elder.",
+    "meaningEmoji": "📏",
+    "highlights": [
+      "long",
+      "grow",
+      "elder"
+    ],
+    "displayMeaning": "long; length; grow; elder"
+  },
+  "仁": {
+    "mnemonic": "Kindness between people: person 亻 and two 二. 仁 rén means humane; it also names a kernel.",
+    "meaningEmoji": "💗",
+    "highlights": [
+      "humane",
+      "kernel",
+      "people"
+    ],
+    "displayMeaning": "humane; kernel"
+  },
+  "什": {
+    "mnemonic": "Ten men in a file, then a mixed set. 什 shí means assorted; in 什么 it is read shén.",
+    "meaningEmoji": "🧺",
+    "highlights": [
+      "assorted",
+      "Ten",
+      "什么"
+    ],
+    "displayMeaning": "assorted; what (in 什么"
+  },
+  "片": {
+    "mnemonic": "A split slice of wood, thin and flat. 片 piàn is a slice, piece, sheet, or film.",
+    "meaningEmoji": "🪵",
+    "highlights": [
+      "slice",
+      "piece",
+      "film"
+    ],
+    "displayMeaning": "slice; piece; sheet; film"
+  },
+  "仆": {
+    "mnemonic": "A person 亻 with 卜: fall face-down, or serve. 仆 pū means to fall forward; pú is a servant.",
+    "meaningEmoji": "🙇",
+    "highlights": [
+      "fall forward",
+      "servant",
+      "person"
+    ],
+    "displayMeaning": "to fall forward; servant"
+  },
+  "化": {
+    "mnemonic": "Turning about: a standing person 亻 and an inverted person 匕. 化 huà means to change, or -ize.",
+    "meaningEmoji": "🔁",
+    "highlights": [
+      "change",
+      "Turning",
+      "person"
+    ],
+    "displayMeaning": "to change; -ize; transformation"
+  },
+  "仇": {
+    "mnemonic": "Animosity sits with a person 亻 and nine 九. 仇 chóu is hatred, animosity.",
+    "meaningEmoji": "😠",
+    "highlights": [
+      "hatred",
+      "animosity"
+    ],
+    "displayMeaning": "hatred; animosity"
+  },
+  "币": {
+    "mnemonic": "A slash over cloth 巾, once cloth used as payment. 币 bì is money, coins.",
+    "meaningEmoji": "💰",
+    "highlights": [
+      "money",
+      "coins",
+      "cloth"
+    ],
+    "displayMeaning": "money; coins"
+  },
+  "仍": {
+    "mnemonic": "A person 亻 with 乃, the action has not stopped. 仍 réng means still, yet, remain.",
+    "meaningEmoji": "🔁",
+    "highlights": [
+      "still",
+      "yet",
+      "remain"
+    ],
+    "displayMeaning": "still; yet; remain"
+  },
+  "仅": {
+    "mnemonic": "The old form 僅 meant barely enough; the short form keeps that thin margin. 仅 jǐn means only, merely.",
+    "meaningEmoji": "1️⃣",
+    "highlights": [
+      "barely enough",
+      "thin margin",
+      "only, merely"
+    ],
+    "displayMeaning": "only; merely"
+  },
+  "斤": {
+    "mnemonic": "An axe shape, later a weight. 斤 jīn is a catty, 500 grams; as a radical it is an axe.",
+    "meaningEmoji": "🪓",
+    "highlights": [
+      "catty",
+      "axe",
+      "weight"
+    ],
+    "displayMeaning": "catty (500 g; axe radical"
+  },
+  "爪": {
+    "mnemonic": "A claw with a vertical stroke down the middle. 爪 zhǎo is a bird or animal foot, a claw.",
+    "meaningEmoji": "🦅",
+    "highlights": [
+      "claw",
+      "foot",
+      "bird"
+    ],
+    "displayMeaning": "claw; foot of a bird or animal"
+  },
+  "反": {
+    "mnemonic": "A hand 又 turning something under a cliff 厂. 反 fǎn means to turn over, opposite, oppose.",
+    "meaningEmoji": "🔄",
+    "highlights": [
+      "turn over",
+      "opposite",
+      "oppose"
+    ],
+    "displayMeaning": "turn over; opposite; oppose"
+  },
+  "介": {
+    "mnemonic": "A person 人 with marks on both sides. 介 jiè means between, to introduce; classically armor.",
+    "meaningEmoji": "🧍",
+    "highlights": [
+      "between",
+      "introduce",
+      "armor"
+    ],
+    "displayMeaning": "between; introduce; armor (classical"
+  },
+  "父": {
+    "mnemonic": "Eight strokes and a mow of the hand: a father holds the household. 八 is eight, 乂 is mow, and he is 父 fù: father.",
+    "meaningEmoji": "👨",
+    "highlights": [
+      "Eight strokes",
+      "mow of the hand",
+      "the household"
+    ],
+    "displayMeaning": "father"
+  },
+  "从": {
+    "mnemonic": "Two people, one walking behind the other. 从 cóng means from, to follow, to comply.",
+    "meaningEmoji": "🚶",
+    "highlights": [
+      "follow",
+      "from",
+      "people"
+    ],
+    "displayMeaning": "from; follow; comply"
+  },
+  "仑": {
+    "mnemonic": "A person 人 sets the ladle 匕 in its place, then the next. 仑 lún is to arrange.",
+    "meaningEmoji": "📚",
+    "highlights": [
+      "A person",
+      "the ladle",
+      "to arrange"
+    ],
+    "displayMeaning": "to arrange"
+  },
+  "今": {
+    "mnemonic": "A compact graph for the present moment. 今 jīn means now, today, the present.",
+    "meaningEmoji": "📅",
+    "highlights": [
+      "now",
+      "today",
+      "present"
+    ],
+    "displayMeaning": "now; today; present"
+  },
+  "凶": {
+    "mnemonic": "Crossed strokes 乂 inside a pit 凵. 凶 xiōng means terrible, fierce, fearful.",
+    "meaningEmoji": "⚠️",
+    "highlights": [
+      "terrible",
+      "fierce",
+      "pit"
+    ],
+    "displayMeaning": "terrible; fearful; fierce"
+  },
+  "分": {
+    "mnemonic": "Eight 八 split by a knife 刀. 分 fēn means to divide; also a minute or a point.",
+    "meaningEmoji": "✂️",
+    "highlights": [
+      "divide",
+      "knife",
+      "minute"
+    ],
+    "displayMeaning": "to divide; minute; point; portion"
+  },
+  "乏": {
+    "mnemonic": "A slash 丿 cuts short the path of 之, and the traveler is spent. 乏 fá means short of, tired.",
+    "meaningEmoji": "😮‍💨",
+    "highlights": [
+      "A slash",
+      "the path",
+      "tired"
+    ],
+    "displayMeaning": "short of; tired"
+  },
+  "公": {
+    "mnemonic": "Open 八 over private 厶: what is made open is shared. 公 gōng means public, fair.",
+    "meaningEmoji": "🏛️",
+    "highlights": [
+      "public",
+      "fair",
+      "private"
+    ],
+    "displayMeaning": "public; fair; male; duke"
+  },
+  "仓": {
+    "mnemonic": "A person 人 over a kneeling store of grain. 仓 cāng is a barn or granary.",
+    "meaningEmoji": "🏚️",
+    "highlights": [
+      "barn",
+      "granary",
+      "grain"
+    ],
+    "displayMeaning": "barn; granary"
+  },
+  "月": {
+    "mnemonic": "A crescent moon in the night sky. 月 yuè is the moon, and a month counted by lunar cycles.",
+    "meaningEmoji": "🌙",
+    "highlights": [
+      "moon",
+      "month",
+      "crescent"
+    ],
+    "displayMeaning": "moon; month"
+  }
+}

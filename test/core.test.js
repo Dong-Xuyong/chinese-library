@@ -987,7 +987,8 @@ test("answer screen grades Good without a Good button", () => {
 test("dong-ui topbar chrome omits theme toggle and keeps cache-busted assets", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(html, /class="dong-topbar nav-glass"/);
-  assert.match(html, /href="https:\/\/dong-xuyong\.github\.io\/"[\s\S]*?(?:←|&larr;)[\s\S]*?Hub/);
+  assert.match(html, /id="topbar-title"[\s\S]*href="https:\/\/dong-xuyong\.github\.io\/"/);
+  assert.doesNotMatch(html, /← Hub|&larr; Hub/);
   assert.doesNotMatch(html, /dong-theme-toggle/);
   assert.doesNotMatch(html, /data-dong-theme-toggle/);
   assert.doesNotMatch(html, /\/ui\/shell\.css/);
@@ -1080,5 +1081,69 @@ test("dong-ui/theme.js follows dong-ui-theme localStorage, prefers-color-scheme,
   systemDark.ctx.localStorage.setItem("dong-ui-theme", "dark");
   systemDark.fireStorage("dong-ui-theme", "dark");
   assert.equal(systemDark.isDark(), true);
+});
+
+test("every character has a mnemonic, meaning emoji, and component emojis", () => {
+  const chars = JSON.parse(fs.readFileSync(path.join(root, "data/characters.json"), "utf8")).characters;
+  const memory = JSON.parse(fs.readFileSync(path.join(root, "data/character-memory.json"), "utf8")).characters;
+  const lexicon = JSON.parse(fs.readFileSync(path.join(root, "data/component-lexicon.json"), "utf8"));
+  const keys = Object.keys(chars);
+  assert.equal(keys.length, 3563);
+  let mnemonics = 0;
+  let meaningEmojis = 0;
+  let componentEmojis = 0;
+  for (const ch of keys) {
+    const rec = memory[ch];
+    assert.ok(rec, `missing memory record for ${ch}`);
+    assert.ok(String(rec.mnemonic || "").trim(), `missing mnemonic for ${ch}`);
+    assert.ok(String(rec.meaningEmoji || "").trim(), `missing meaning emoji for ${ch}`);
+    assert.equal(["🈶", "🔹", "🏷️", "✳️"].includes(String(rec.meaningEmoji || "")), false);
+    mnemonics += 1;
+    meaningEmojis += 1;
+    const parts = (chars[ch].composition && chars[ch].composition.parts) || [];
+    const glyphs = parts.map((p) => p.char).filter(Boolean);
+    const needed = glyphs.length ? glyphs : [ch];
+    for (const glyph of needed) {
+      const lex = lexicon[glyph];
+      assert.ok(lex && lex.emoji && lex.gloss, `missing component lexicon for ${ch} / ${glyph}`);
+      assert.notEqual(lex.gloss, glyph);
+      assert.equal(["🈶", "🔹", "🏷️", "✳️"].includes(String(lex.emoji)), false);
+      assert.equal(String(lex.gloss || "").toLowerCase().startsWith("surname") && !String((memory[glyph] && memory[glyph].displayMeaning) || chars[glyph].meaning || "").toLowerCase().startsWith("surname"), false);
+    }
+    componentEmojis += 1;
+  }
+  assert.equal(mnemonics, 3563);
+  assert.equal(meaningEmojis, 3563);
+  assert.equal(componentEmojis, 3563);
+  assert.match(memory["查"].mnemonic, /check/);
+  assert.equal(memory["查"].meaningEmoji, "🔍");
+  assert.equal(lexicon["木"].gloss, "wood");
+  assert.equal(lexicon["旦"].gloss, "dawn");
+  assert.equal(lexicon["正"].gloss, "upright");
+  assert.equal(lexicon["昔"].gloss, "former times");
+});
+
+test("character detail view labels mnemonics as a memory aid and uses short points", () => {
+  const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  assert.match(app, /character-memory\.json/);
+  assert.match(app, /Memory aid/);
+  assert.match(app, /memory-aid/);
+  assert.match(app, /component-lexicon\.json/);
+  assert.match(app, /displayMeaning/);
+  assert.match(app, /not etymology/);
+  assert.match(app, /meaningEmoji/);
+  assert.doesNotMatch(app, /No origin notes in the current character data/);
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /css\/styles\.css\?v=42/);
+  assert.match(html, /js\/app\.js\?v=31/);
+  assert.match(html, /js\/cards\.js\?v=28/);
+  assert.match(app, /ensureCharacterMemory/);
+  assert.match(app, /character-memory\.json\?v=4/);
+  assert.match(app, /readableFormula/);
+  assert.match(app, /withoutIds/);
+  assert.doesNotMatch(app, /escapeHtml\(comp\.formula\)/);
+  const cards = fs.readFileSync(path.join(root, "js/cards.js"), "utf8");
+  assert.match(cards, /openCharacterOrigin\(ch\)/);
+  assert.doesNotMatch(cards, /ensureCharacterSheetData\(\)[\s\S]{0,180}openCharacterOrigin/);
 });
 
