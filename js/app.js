@@ -713,9 +713,15 @@
   }
 
   function ensureCharacterSheetData() {
-    return Promise.all([ensureCharacters(), ensureCharacterMemory()]).then(
-      () => App.characters
-    );
+    return Promise.all([ensureCharacters(), ensureCharacterMemory()])
+      .then(() => App.characters)
+      .catch((err) => {
+        console.warn("character sheet data failed to load:", err);
+        App.characters = App.characters || {};
+        App.characterMemory = App.characterMemory || {};
+        App.componentLexicon = App.componentLexicon || {};
+        return App.characters;
+      });
   }
 
   function lowerPinyin(value) {
@@ -777,8 +783,47 @@
     return App.characterMemory[ch] || null;
   }
 
+  function withoutIds(value) {
+    return String(value ?? "").replace(/[\u2FF0-\u2FFF]/g, "");
+  }
+
+  function formulaGlyphsFromParts(ch, parts) {
+    const glyphs = [];
+    (Array.isArray(parts) ? parts : []).forEach((part) => {
+      const glyph = withoutIds(part && part.char).trim();
+      if (!glyph || glyph === ch) return;
+      glyphs.push(glyph);
+    });
+    return glyphs;
+  }
+
+  function formulaGlyphsFromIds(ch, formula) {
+    const glyphs = [];
+    for (const piece of Array.from(withoutIds(formula).replace(/[？?]/g, ""))) {
+      if (!piece.trim() || piece === "+" || piece === "＋") continue;
+      glyphs.push(piece);
+    }
+    const others = glyphs.filter((glyph) => glyph !== ch);
+    return others.length ? others : glyphs;
+  }
+
+  function readableFormula(ch, comp) {
+    const parts = formulaGlyphsFromParts(ch, comp && comp.parts);
+    if (parts.length >= 2) return parts.join(" + ");
+    const raw = String((comp && comp.formula) || "").trim();
+    if (!raw) return parts.length === 1 ? parts[0] : "";
+    if (!/[\u2FF0-\u2FFF]/.test(raw)) {
+      return withoutIds(raw).replace(/\s+/g, " ").trim();
+    }
+    const parsed = formulaGlyphsFromIds(ch, raw);
+    if (parsed.length >= 2) return parsed.join(" + ");
+    if (parsed.length === 1) return parsed[0];
+    if (parts.length === 1) return parts[0];
+    return "";
+  }
+
   function highlightHtml(text, highlights) {
-    let html = escapeHtml(text || "");
+    let html = escapeHtml(withoutIds(text || ""));
     const terms = Array.isArray(highlights) ? highlights.slice() : [];
     terms.sort((a, b) => String(b).length - String(a).length);
     const used = [];
@@ -816,11 +861,11 @@
       `<ul class="memory-parts">` +
       parts
         .map((part) => {
-          const glyph = part.char || "";
+          const glyph = withoutIds(part.char || "");
           const lex = lexiconEntry(glyph) || {};
-          const emoji = lex.emoji || "✳️";
-          const gloss = lex.gloss || "";
-          const sound = lex.pinyin ? lowerPinyin(lex.pinyin) : "";
+          const emoji = withoutIds(lex.emoji || "✳️");
+          const gloss = withoutIds(lex.gloss || "");
+          const sound = lex.pinyin ? lowerPinyin(withoutIds(lex.pinyin)) : "";
           const phonetic = /phonetic/i.test(part.role || "");
           const note = phonetic && sound ? `${gloss} · ${sound}` : gloss;
           return (
@@ -828,7 +873,7 @@
             `<span class="memory-part-emoji" aria-hidden="true">${escapeHtml(emoji)}</span>` +
             `<span class="memory-part-char">${escapeHtml(glyph)}</span>` +
             `<span class="memory-part-meta">` +
-            `<span class="origin-part-role">${escapeHtml(part.role || "")}</span>` +
+            `<span class="origin-part-role">${escapeHtml(withoutIds(part.role || ""))}</span>` +
             (note ? `<span class="origin-part-note">${escapeHtml(note)}</span>` : "") +
             `</span></li>`
           );
@@ -876,10 +921,10 @@
     const highlights = memory.highlights || [];
     const comp = entry.composition || {};
     const type = comp.type
-      ? `<span class="origin-type">${escapeHtml(comp.type)}</span>`
+      ? `<span class="origin-type">${escapeHtml(withoutIds(comp.type))}</span>`
       : "";
     const meaningEmoji = memory.meaningEmoji
-      ? `<span class="memory-meaning-emoji" aria-hidden="true">${escapeHtml(memory.meaningEmoji)}</span>`
+      ? `<span class="memory-meaning-emoji" aria-hidden="true">${escapeHtml(withoutIds(memory.meaningEmoji))}</span>`
       : "";
     const meaning = displayMeaning(ch, entry, memory);
     const mnemonic = memory.mnemonic
@@ -888,16 +933,17 @@
         `<p class="memory-aid-text">${highlightHtml(memory.mnemonic, highlights)}</p>` +
         `</section>`
       : "";
-    const formula = comp.formula
-      ? `<p class="origin-formula">${escapeHtml(comp.formula)}</p>`
+    const formulaText = readableFormula(ch, comp);
+    const formula = formulaText
+      ? `<p class="origin-formula">${escapeHtml(formulaText)}</p>`
       : "";
     const originPoints = splitFactPoints(entry.origin);
     const historyPoints = splitFactPoints(entry.history);
     return (
       `<div class="origin-head origin-head-lg">` +
-      `<div class="origin-char origin-char-lg" aria-hidden="true">${escapeHtml(entry.char || ch)}</div>` +
+      `<div class="origin-char origin-char-lg" aria-hidden="true">${escapeHtml(withoutIds(entry.char || ch))}</div>` +
       `<div class="origin-head-text">` +
-      `<p class="origin-pinyin">${escapeHtml(lowerPinyin(showPinyin(entry.pinyin)))}</p>` +
+      `<p class="origin-pinyin">${escapeHtml(withoutIds(lowerPinyin(showPinyin(entry.pinyin))))}</p>` +
       `<p class="origin-meaning">${meaningEmoji}${highlightHtml(meaning, highlights)}</p>` +
       (type ? `<p class="origin-type-wrap">${type}</p>` : "") +
       `</div></div>` +
@@ -955,13 +1001,17 @@
     const title = document.getElementById("char-origin-title");
     if (body) body.innerHTML = characterOriginBodyHtml(ch || "");
     if (title) title.textContent = ch ? `Character ${ch}` : "Character origin";
-    ensureCharacterSheetData().then(() => {
-      if (!overlay.classList.contains("is-open")) return;
-      const current = document.getElementById("char-origin-title");
-      if (!current || current.textContent !== `Character ${ch}`) return;
-      const liveBody = document.getElementById("char-origin-body");
-      if (liveBody) liveBody.innerHTML = characterOriginBodyHtml(ch || "");
-    });
+    ensureCharacterSheetData()
+      .then(() => {
+        if (!overlay.classList.contains("is-open")) return;
+        const current = document.getElementById("char-origin-title");
+        if (!current || current.textContent !== `Character ${ch}`) return;
+        const liveBody = document.getElementById("char-origin-body");
+        if (liveBody) liveBody.innerHTML = characterOriginBodyHtml(ch || "");
+      })
+      .catch((err) => {
+        console.warn("character sheet stayed open after a load failure:", err);
+      });
     if (overlay.parentElement !== document.body) {
       document.body.appendChild(overlay);
     }
@@ -1022,10 +1072,10 @@
     const memory = getCharacterMemory(ch) || {};
     const highlights = memory.highlights || [];
     const type = entry.composition && entry.composition.type
-      ? `<span class="origin-type">${escapeHtml(entry.composition.type)}</span>`
+      ? `<span class="origin-type">${escapeHtml(withoutIds(entry.composition.type))}</span>`
       : "";
     const meaningEmoji = memory.meaningEmoji
-      ? `<span class="memory-meaning-emoji" aria-hidden="true">${escapeHtml(memory.meaningEmoji)}</span>`
+      ? `<span class="memory-meaning-emoji" aria-hidden="true">${escapeHtml(withoutIds(memory.meaningEmoji))}</span>`
       : "";
     const meaning = displayMeaning(ch, entry, memory);
     const originPoints = splitFactPoints(entry.origin);
@@ -1034,9 +1084,9 @@
       `<div class="detail-section detail-origin" id="detail-origin">` +
       `<h3>Character origin</h3>` +
       `<div class="origin-head">` +
-      `<div class="origin-char" aria-hidden="true">${escapeHtml(entry.char || ch)}</div>` +
+      `<div class="origin-char" aria-hidden="true">${escapeHtml(withoutIds(entry.char || ch))}</div>` +
       `<div class="origin-head-text">` +
-      `<p class="origin-pinyin">${escapeHtml(lowerPinyin(showPinyin(entry.pinyin)))}</p>` +
+      `<p class="origin-pinyin">${escapeHtml(withoutIds(lowerPinyin(showPinyin(entry.pinyin))))}</p>` +
       `<p class="origin-meaning">${meaningEmoji}${highlightHtml(meaning, highlights)}</p>` +
       (type ? `<p class="origin-type-wrap">${type}</p>` : "") +
       `</div></div>` +
@@ -1185,17 +1235,21 @@
     };
 
     paint();
-    ensureCharacterSheetData().then(() => {
-      // Refresh origin panel once data arrives (detail may still be open)
-      if (!els.detail || els.detail.hidden) return;
-      const still = App.cards.find((c) => c.id === id);
-      if (!still) return;
-      const activeBtn = els.detailBody.querySelector(".char-glyph.is-active");
-      const ch = (activeBtn && activeBtn.getAttribute("data-char")) || firstCjkChar(still.hanzi);
-      const panel = document.getElementById("detail-origin");
-      if (panel) panel.outerHTML = originPanelHtml(ch);
-      wireOriginSelection();
-    });
+    ensureCharacterSheetData()
+      .then(() => {
+        // Refresh origin panel once data arrives (detail may still be open)
+        if (!els.detail || els.detail.hidden) return;
+        const still = App.cards.find((c) => c.id === id);
+        if (!still) return;
+        const activeBtn = els.detailBody.querySelector(".char-glyph.is-active");
+        const ch = (activeBtn && activeBtn.getAttribute("data-char")) || firstCjkChar(still.hanzi);
+        const panel = document.getElementById("detail-origin");
+        if (panel) panel.outerHTML = originPanelHtml(ch);
+        wireOriginSelection();
+      })
+      .catch((err) => {
+        console.warn("character detail stayed open after a load failure:", err);
+      });
 
     els.detail.hidden = false;
     els.detail.setAttribute("aria-hidden", "false");

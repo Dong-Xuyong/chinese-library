@@ -1135,8 +1135,15 @@ test("character detail view labels mnemonics as a memory aid and uses short poin
   assert.doesNotMatch(app, /No origin notes in the current character data/);
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(html, /css\/styles\.css\?v=42/);
-  assert.match(html, /js\/app\.js\?v=30/);
+  assert.match(html, /js\/app\.js\?v=31/);
+  assert.match(html, /js\/cards\.js\?v=28/);
   assert.match(app, /ensureCharacterMemory/);
   assert.match(app, /character-memory\.json\?v=4/);
+  assert.match(app, /readableFormula/);
+  assert.match(app, /withoutIds/);
+  assert.doesNotMatch(app, /escapeHtml\(comp\.formula\)/);
+  const cards = fs.readFileSync(path.join(root, "js/cards.js"), "utf8");
+  assert.match(cards, /openCharacterOrigin\(ch\)/);
+  assert.doesNotMatch(cards, /ensureCharacterSheetData\(\)[\s\S]{0,180}openCharacterOrigin/);
 });
 
