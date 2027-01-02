@@ -9,6 +9,7 @@
 
   const VOCAB_URL = "./data/vocab.json";
   const ENRICH_URL = "./data/enrich.json";
+  const EXAMPLES_URL = "./data/examples.json";
   const CHARACTERS_URL = "./data/characters.json";
 
   /** @type {{ cards: any[], filtered: any[], filters: object, keywords: string[], posList: string[], counts: object }} */
@@ -950,8 +951,26 @@
       .join("");
 
     const detailEnglish = shownDetailEnglish(card);
-    const exampleBlock =
-      card.example || detailEnglish || card.examplePinyin
+    const usageExamples =
+      window.Cards && typeof window.Cards.examplesFor === "function"
+        ? window.Cards.examplesFor(card)
+        : [];
+    const exampleBlock = usageExamples.length
+      ? `<div class="detail-section">
+            <h3>Examples</h3>
+            ${usageExamples
+              .map(
+                (row, index) => `<div class="detail-example-item">
+              <p class="detail-example">${escapeHtml(row.zh)}
+                <button type="button" class="btn-audio btn-audio-example" data-example-audio="${index}" data-speak="${escapeHtml(row.zh)}" data-pinyin="${escapeHtml(row.pinyin || "")}" aria-label="Listen to example" title="Listen to example">🔊</button>
+              </p>
+              ${row.pinyin ? `<p class="detail-example-pinyin">${escapeHtml(showPinyin(row.pinyin))}</p>` : ""}
+              ${row.en ? `<p class="detail-example-en">${escapeHtml(row.en)}</p>` : ""}
+            </div>`
+              )
+              .join("")}
+          </div>`
+      : card.example || detailEnglish || card.examplePinyin
         ? `<div class="detail-section">
             <h3>Example</h3>
             ${card.example ? `<p class="detail-example">${escapeHtml(card.example)}</p>` : ""}
@@ -1010,6 +1029,18 @@
       audioBtn?.addEventListener("click", (e) => {
         e.stopPropagation();
         if (window.VocabAudio) window.VocabAudio.play(card);
+      });
+
+      els.detailBody.querySelectorAll("[data-example-audio]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!window.VocabAudio) return;
+          window.VocabAudio.play({
+            hanzi: btn.getAttribute("data-speak") || "",
+            pinyin: btn.getAttribute("data-pinyin") || "",
+            audio: "",
+          });
+        });
       });
 
       const statusBtn = document.getElementById("detail-status-btn");
@@ -1241,19 +1272,29 @@
     const startBtn = document.getElementById("study-start");
     if (startBtn) startBtn.disabled = true;
     try {
-      const [res, enrichRes] = await Promise.all([
+      const [res, enrichRes, examplesRes] = await Promise.all([
         fetch(VOCAB_URL, { cache: "no-cache" }),
         fetch(ENRICH_URL, { cache: "no-cache" }).catch(() => null),
+        fetch(EXAMPLES_URL, { cache: "no-cache" }).catch(() => null),
       ]);
       if (!res.ok) throw new Error(`Failed to load vocab (${res.status})`);
       const data = await res.json();
       App.enrich = { cards: {} };
+      App.examples = { cards: {} };
       if (enrichRes && enrichRes.ok) {
         try {
           const enrichData = await enrichRes.json();
           if (enrichData && typeof enrichData === "object") App.enrich = enrichData;
         } catch (enrichErr) {
           console.warn("enrich.json failed to parse:", enrichErr);
+        }
+      }
+      if (examplesRes && examplesRes.ok) {
+        try {
+          const examplesData = await examplesRes.json();
+          if (examplesData && typeof examplesData === "object") App.examples = examplesData;
+        } catch (examplesErr) {
+          console.warn("examples.json failed to parse:", examplesErr);
         }
       }
       App.cards = Array.isArray(data.cards) ? data.cards : [];

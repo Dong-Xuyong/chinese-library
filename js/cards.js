@@ -853,10 +853,28 @@
       example: example,
       examplePinyin: examplePinyin,
       exampleEn: exampleEn,
+      examples: examplesFor(card),
       usage: plainText(extra.usage),
       words: words,
       chars: chars,
     };
+  }
+
+  function examplesFor(card) {
+    var table = global.App && global.App.examples;
+    var rows = table && table.cards && card && card.id ? table.cards[card.id] : null;
+    if (!Array.isArray(rows) || !rows.length) return [];
+    var out = [];
+    for (var i = 0; i < rows.length && out.length < 3; i++) {
+      var row = rows[i] || {};
+      var zh = plainText(row.zh || row.hanzi);
+      var py = plainText(row.pinyin);
+      var en = plainText(row.en || row.english);
+      if (!zh) continue;
+      if (card.hanzi && zh.indexOf(card.hanzi) < 0) continue;
+      out.push({ zh: zh, pinyin: py, en: en });
+    }
+    return out;
   }
 
   function highlightHanzi(sentence, hanzi) {
@@ -972,20 +990,36 @@
     );
   }
 
-  function exampleHtml(card, extra) {
-    if (!extra.example && !extra.exampleEn) return "";
-    var zh = extra.example
+  function oneExampleHtml(card, zh, pinyin, en) {
+    var line = zh
       ? '<p class="flashcard-example-zh"><span class="flashcard-example-text">' +
-        highlightHanzi(extra.example, card.hanzi) + "</span>" +
-        exampleListenHtml(extra.example, extra.examplePinyin) + "</p>"
+        highlightHanzi(zh, card.hanzi) + "</span>" +
+        exampleListenHtml(zh, pinyin) + "</p>"
       : "";
-    var py = extra.examplePinyin
-      ? '<p class="flashcard-example-py">' + toneHtml(extra.examplePinyin) + "</p>"
+    var py = pinyin
+      ? '<p class="flashcard-example-py">' + toneHtml(pinyin) + "</p>"
       : "";
-    var en = extra.exampleEn
-      ? '<p class="flashcard-example-en">' + escapeHtml(extra.exampleEn) + "</p>"
+    var english = en
+      ? '<p class="flashcard-example-en">' + escapeHtml(en) + "</p>"
       : "";
-    var body = zh + py + en;
+    return '<div class="flashcard-example-item">' + line + py + english + "</div>";
+  }
+
+  function exampleHtml(card, extra) {
+    var rows = extra.examples || [];
+    if (rows.length) {
+      var items = [];
+      for (var i = 0; i < rows.length; i++) {
+        items.push(oneExampleHtml(card, rows[i].zh, rows[i].pinyin, rows[i].en));
+      }
+      return (
+        '<section class="flashcard-block flashcard-example flashcard-examples">' +
+        '<h3 class="flashcard-label">📝 Examples</h3>' +
+        items.join("") + "</section>"
+      );
+    }
+    if (!extra.example && !extra.exampleEn) return "";
+    var body = oneExampleHtml(card, extra.example, extra.examplePinyin, extra.exampleEn);
     if (String(extra.example || "").length > 28) {
       return (
         '<details class="flashcard-block flashcard-fold">' +
@@ -1035,7 +1069,7 @@
     html += exampleHtml(card, extra);
     html += wordsHtml(extra.words);
     html += componentsHtml(extra.chars);
-    html += '<p class="flashcard-attrib">CC-CEDICT (CC BY-SA) · Make Me a Hanzi (Arphic/LGPL)</p>';
+    html += '<p class="flashcard-attrib">CC-CEDICT (CC BY-SA) · Make Me a Hanzi (Arphic/LGPL) · Examples: Tatoeba, HSK 3.0 sentences, Zhongdex</p>';
     html += "</div>";
     return html;
   }
@@ -1675,6 +1709,7 @@
     answerHtml: answerHtml,
     frontHtml: frontHtml,
     enrichFor: enrichFor,
+    examplesFor: examplesFor,
     posBadge: posBadge,
     shownExampleEn: shownExampleEn,
   };

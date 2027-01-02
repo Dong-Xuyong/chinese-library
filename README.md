@@ -10,6 +10,7 @@ Mobile-first Chinese vocabulary library and in-browser Anki-style study deck, bu
 - **Library** — searchable list of learning + known words (hanzi, pinyin, gloss, POS, keywords)
 - **Progress** — learning journey curve + timeline, mastery, SRS due status, topic/POS mix, and audio coverage
 - Data comes from `data/vocab.json` (and `data/journey.json` for historical curve), generated from your vault notes
+- Character cards also load `data/examples.json`, which gives each character 2–3 usage sentences with pinyin and English
 
 ## Rebuild vocabulary
 
