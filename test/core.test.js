@@ -1082,3 +1082,48 @@ test("dong-ui/theme.js follows dong-ui-theme localStorage, prefers-color-scheme,
   assert.equal(systemDark.isDark(), true);
 });
 
+test("character cards show two or three usage sentences, including 缴", () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(root, "data/vocab.json"), "utf8"));
+  const examples = JSON.parse(fs.readFileSync(path.join(root, "data/examples.json"), "utf8"));
+  const cards = Array.isArray(vocab.cards) ? vocab.cards : vocab;
+  const charCards = cards.filter((card) => String(card.hanzi || "").length === 1);
+  assert.equal(charCards.length, examples.counts.characterCards);
+  assert.equal(examples.counts.withTwoOrMore, charCards.length);
+  assert.match(examples.attribution.tatoeba, /Tatoeba/);
+  assert.match(examples.attribution.hsk3, /CC BY 4.0/);
+  assert.match(examples.attribution.zhongdex, /CC BY-SA/);
+
+  let withThree = 0;
+  for (const card of charCards) {
+    const rows = examples.cards[card.id];
+    assert.ok(Array.isArray(rows), card.id);
+    assert.ok(rows.length >= 2 && rows.length <= 3, card.id);
+    if (rows.length === 3) withThree += 1;
+    for (const row of rows) {
+      assert.ok(row.zh.includes(card.hanzi), card.hanzi + " " + row.zh);
+      assert.ok(row.pinyin, card.id);
+      assert.ok(row.en, card.id);
+      assert.match(row.pinyin, /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/);
+      const han = (row.zh.match(/[\u4e00-\u9fff]/g) || []).length;
+      const syl = row.pinyin.replace(/[.?!]/g, "").trim().split(/\s+/).length;
+      assert.equal(syl, han, row.zh + " / " + row.pinyin);
+    }
+  }
+  assert.ok(withThree > 2000);
+
+  const jiao = cards.find((card) => card.id === "c3500-jiao-2");
+  assert.equal(jiao.hanzi, "缴");
+  const ctx = loadScripts(["js/cards.js"]);
+  ctx.App = { examples };
+  const html = ctx.Cards.answerHtml(jiao, {});
+  assert.match(html, /📝 Examples/);
+  assert.equal((html.match(/flashcard-example-item/g) || []).length, 3);
+  assert.equal((html.match(/data-audio-example/g) || []).length, 3);
+  assert.match(html, /<mark class="flashcard-hit">缴<\/mark>/);
+  assert.match(html, /jiǎo/);
+  assert.match(html, /electricity bill/);
+  assert.match(html, /where do I pay the fee/);
+  assert.match(html, /pay the tuition tomorrow/);
+  assert.doesNotMatch(html, /追缴/);
+});
+

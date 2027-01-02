@@ -1086,10 +1086,24 @@ body {
 }
 
 .detail-example {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-family: var(--font-zh);
   font-size: 1.15rem;
   margin: 0 0 6px;
   line-height: 1.45;
+}
+
+.detail-example .btn-audio-example {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
 }
 
 .detail-example-pinyin,
@@ -2373,6 +2387,18 @@ html.dark .tone-0 { color: #b0aaa2; }
   margin: 4px 0 0;
   font-size: 0.88rem;
   line-height: 1.45;
+}
+
+.flashcard-example-item + .flashcard-example-item {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-border);
+}
+
+.detail-example-item + .detail-example-item {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-border);
 }
 
 .flashcard .btn-audio-example {

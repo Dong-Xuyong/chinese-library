@@ -51,6 +51,20 @@ Hanzi files stay in `build/cache/`, which is not committed).
 - Related words are common compounds from the classic HSK 2.0 lists, levels 1–6 (`build/hsk-1-6.json`, drawn from the exclusive old lists in [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary)). A lower level comes first, then the shorter word. A longer card uses compounds that contain the whole word, or compounds of its distinctive character, and does not fill the list from a very common character such as 子 or 一. Proper nouns, surnames, and senses tagged archaic, variant, Japan-only, or Taiwan-only are skipped. Each gloss is the first ordinary sense, kept to about four words. A card shows zero to three words.
 - Usage notes and example sentences are written only for HSK 1–4 words in this deck, a few function words, and a handful of cards at the front of the practice list. They are marked `"source": "generated"` (examples also use `"exampleSource": "generated"`) for later review. Other cards leave those sections empty.
 
+## Character usage examples
+
+`data/examples.json` holds 2–3 everyday sentences for every single-character card.
+The practice card and the library detail sheet read this file. Rebuild it with
+`python build/build_examples.py` after putting the source files in `build/cache/`
+(see the script docstring). The committed JSON is what the site serves.
+
+- **Tatoeba** sentence pairs and Mandarin transcriptions (Creative Commons Attribution 2.0 FR): https://tatoeba.org/en/downloads
+- **hsk3-vocabulary** example sentences by Yujay (CC BY 4.0): https://github.com/itsyujay/hsk3-vocabulary and https://hanzidrill.com/open-data
+- **Zhongdex** example sentences (CC BY-SA 4.0): https://github.com/saymei/zhongdex
+- Sentences marked `"source": "generated"` were written for this deck when the corpora had fewer than two usable examples, or when a corpus sentence was a poor fit. Pinyin uses standard dictionary tones.
+
+To extend coverage after the deck changes, add the new character to the fallback lists if needed and rerun the builder. The app itself does not call a translation API.
+
 ## Not filled from a dictionary example
 
 These five characters have a gloss and structure, and no CC-CEDICT compound of 2–4 characters to use as an example: 玖, 叁, 柒, 捌, 艘.
